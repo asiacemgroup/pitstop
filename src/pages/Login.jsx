@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/useAuth'
+import { isSupabaseConfigured } from '../lib/supabase'
 
 const C = {
   bg: '#f5f6fa', card: '#ffffff', border: '#e8eaed', input: '#fafbfc',
@@ -124,6 +125,12 @@ export default function Login() {
           {mode === 'login' && (
             <form onSubmit={handleLogin}>
               <div style={{ fontSize: '17px', fontWeight: 700, color: C.text, marginBottom: '18px' }}>Вход в систему</div>
+
+              {!isSupabaseConfigured && (
+                <div style={{ background: C.amber + '15', border: `1px solid ${C.amber}40`, borderRadius: '7px', padding: '10px 12px', fontSize: '12px', color: C.text2, marginBottom: '14px', lineHeight: 1.45 }}>
+                  Supabase не настроен. Добавьте <b>VITE_SUPABASE_URL</b> и <b>VITE_SUPABASE_ANON_KEY</b> в .env.local.
+                </div>
+              )}
 
               {error && (
                 <div style={{ background: C.red + '12', border: `1px solid ${C.red}30`, borderRadius: '7px', padding: '10px 12px', fontSize: '12px', color: C.red, marginBottom: '14px' }}>
@@ -251,7 +258,7 @@ function Field({ label, children }) {
   )
 }
 
-function DemoBtn({ role, label, onClick }) {
+function DemoBtn({ label, onClick }) {
   return (
     <button type="button" onClick={onClick} style={{
       background: '#fff', border: `1px solid ${C.border}`, borderRadius: '7px',

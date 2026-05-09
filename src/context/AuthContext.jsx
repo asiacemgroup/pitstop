@@ -1,33 +1,22 @@
-import { createContext, useContext, useState, useEffect } from 'react'
-import { supabase } from '../lib/supabase'
+import { useState, useEffect } from 'react'
+import { isSupabaseConfigured, supabase } from '../lib/supabase'
+import { AuthContext } from './auth-context'
 
-const AuthContext = createContext(null)
+function getSavedUser() {
+  if (!isSupabaseConfigured) return null
+
+  try {
+    const saved = localStorage.getItem('pitstop_user')
+    return saved ? JSON.parse(saved) : null
+  } catch (error) {
+    console.error('AuthContext init error:', error)
+    localStorage.removeItem('pitstop_user')
+    return null
+  }
+}
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null)
-
-  // При загрузке восстанавливаем сохранённого юзера
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('pitstop_user')
-      if (saved) {
-        const u = JSON.parse(saved)
-        setUser(u)
-        // В фоне проверяем что юзер ещё активен (без блокировки UI)
-        verifyUser(u.id).then(verified => {
-          if (!verified) {
-            localStorage.removeItem('pitstop_user')
-            setUser(null)
-          } else {
-            setUser(verified)
-          }
-        }).catch(() => {/* не критично */})
-      }
-    } catch (e) {
-      console.error('AuthContext init error:', e)
-      localStorage.removeItem('pitstop_user')
-    }
-  }, [])
+  const [user, setUser] = useState(getSavedUser)
 
   async function verifyUser(id) {
     try {
@@ -35,12 +24,33 @@ export function AuthProvider({ children }) {
         .select('*').eq('id', id).maybeSingle()
       if (data && data.status === 'active' && data.active) return data
       return null
-    } catch (e) {
+    } catch {
       return null
     }
   }
 
+  useEffect(() => {
+    if (!user?.id) return
+    let cancelled = false
+
+    verifyUser(user.id).then(verified => {
+      if (cancelled) return
+      if (!verified) {
+        localStorage.removeItem('pitstop_user')
+        setUser(null)
+      } else {
+        setUser(verified)
+      }
+    }).catch(() => {})
+
+    return () => { cancelled = true }
+  }, [])
+
   async function login(email, password) {
+    if (!isSupabaseConfigured) {
+      return { ok: false, error: 'Supabase не настроен. Добавьте VITE_SUPABASE_URL и VITE_SUPABASE_ANON_KEY в .env.local' }
+    }
+
     try {
       const { data, error } = await supabase.from('pitstop_users')
         .select('*')
@@ -83,6 +93,10 @@ export function AuthProvider({ children }) {
   }
 
   async function register({ email, password, name, phone, role }) {
+    if (!isSupabaseConfigured) {
+      return { ok: false, error: 'Supabase не настроен. Добавьте VITE_SUPABASE_URL и VITE_SUPABASE_ANON_KEY в .env.local' }
+    }
+
     try {
       const cleanEmail = email.toLowerCase().trim()
       const { data: existing } = await supabase.from('pitstop_users')
@@ -119,10 +133,4 @@ export function AuthProvider({ children }) {
       {children}
     </AuthContext.Provider>
   )
-}
-
-export function useAuth() {
-  const ctx = useContext(AuthContext)
-  if (!ctx) throw new Error('useAuth must be used within AuthProvider')
-  return ctx
 }

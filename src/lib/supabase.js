@@ -1,6 +1,18 @@
 import { createClient } from '@supabase/supabase-js'
 
-const SUPABASE_URL = 'https://zspxzmdgyuvepyrocpsi.supabase.co'
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzcHh6bWRneXV2ZXB5cm9jcHNpIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3NzY1NzU5MywiZXhwIjoyMDkzMjMzNTkzfQ.yjZRp2gS0A_Pj-lE9AKkOD-aFtx8xj8ZI0jpiCw7vVs'
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
+const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY)
+export const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_KEY)
+
+function createMissingSupabaseClient() {
+  return {
+    from() {
+      throw new Error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY. Add them to .env.local.')
+    },
+  }
+}
+
+export const supabase = isSupabaseConfigured
+  ? createClient(SUPABASE_URL, SUPABASE_KEY)
+  : createMissingSupabaseClient()

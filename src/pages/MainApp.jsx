@@ -1,30 +1,48 @@
 import { useState, useEffect, useRef } from 'react'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/useAuth'
 import { supabase } from '../lib/supabase'
-import { BarChart, Bar, LineChart, Line, AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, CartesianGrid } from 'recharts'
-import Products from './Products'
-import Finance from './Finance'
-import Reports from './Reports'
-import Shifts from './Shifts'
+import { BarChart, Bar, AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, CartesianGrid } from 'recharts'
+import {
+  BarChart3,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  CircleDollarSign,
+  CircleGauge,
+  FileChartColumn,
+  FileText,
+  Fuel,
+  HandCoins,
+  Landmark,
+  LayoutDashboard,
+  LogOut,
+  Receipt,
+  Settings,
+  Truck,
+  UserRoundCog,
+  Users,
+  Wallet,
+  Wrench,
+} from 'lucide-react'
 
 /* ════════════════════════════════════════════════
    ДИЗАЙН-СИСТЕМА
 ════════════════════════════════════════════════ */
 const C = {
-  bg: '#f5f6fa',
-  sidebar: '#1a1d2e',
-  sideHover: 'rgba(255,255,255,.06)',
-  sideActive: 'rgba(92,106,196,.15)',
+  bg: '#f4f6fb',
+  sidebar: '#0b1020',
+  sideHover: 'rgba(255,255,255,.08)',
+  sideActive: 'rgba(232,0,30,.14)',
   card: '#ffffff',
-  border: '#e8eaed',
-  divider: '#f0f1f4',
-  input: '#fafbfc',
-  text: '#1a1d2e',
-  text2: '#4b5563',
-  muted: '#9ca3af',
-  faint: '#d1d5db',
-  primary: '#5c6ac4',
-  primaryDark: '#4754a8',
+  border: '#e5e7ef',
+  divider: '#edf0f5',
+  input: '#f8fafc',
+  text: '#101828',
+  text2: '#475467',
+  muted: '#98a2b3',
+  faint: '#d0d5dd',
+  primary: '#e8001e',
+  primaryDark: '#b80019',
   green: '#10b981',
   red: '#ef4444',
   amber: '#f59e0b',
@@ -42,37 +60,55 @@ const MENU = {
     {
       group: 'Главное',
       items: [
-        { id: 'dashboard', icon: '◫', label: 'Дашборд' },
+        { id: 'dashboard', icon: LayoutDashboard, label: 'Дашборд' },
       ],
     },
     {
       group: 'АЗС',
       items: [
-        { id: 'shifts',       icon: '⟳',  label: 'Смены' },
-        { id: 'sales',        icon: '⛽', label: 'Продажи' },
-        { id: 'fuel-supply',  icon: '🚛', label: 'Поступление топлива' },
-        { id: 'tanks',        icon: '⊖',  label: 'Резервуары' },
-        { id: 'calibrations', icon: '🔧', label: 'Поверки' },
+        { id: 'shifts',       icon: Receipt,     label: 'Смены' },
+        { id: 'sales',        icon: Fuel,        label: 'Продажи' },
+        { id: 'fuel-supply',  icon: Truck,       label: 'Поступление топлива' },
+        { id: 'tanks',        icon: CircleGauge, label: 'Резервуары' },
+        { id: 'calibrations', icon: Wrench,      label: 'Поверки' },
       ],
     },
 
     {
       group: 'Финансы',
       items: [
-        { id: 'finance',     icon: '₽',  label: 'Движение денег' },
-        { id: 'accounts',    icon: '⊜',  label: 'Счета' },
-        { id: 'reports-pl',  icon: '⊿',  label: 'P&L' },
-        { id: 'reports-cf',  icon: '⥃',  label: 'Cashflow' },
+        { id: 'finance',     icon: Wallet,           label: 'Движение денег' },
+        { id: 'accounts',    icon: Landmark,         label: 'Счета' },
+        { id: 'reports-pl',  icon: FileChartColumn,  label: 'P&L' },
+        { id: 'reports-cf',  icon: CircleDollarSign, label: 'Cashflow' },
       ],
     },
     {
       group: 'Управление',
       items: [
-        { id: 'cashier',       icon: '⊞', label: 'Касса' },
-        { id: 'counterparties',icon: '◯', label: 'Контрагенты' },
-        { id: 'handbook',      icon: '☷', label: 'Справочник' },
-        { id: 'users',         icon: '◇', label: 'Пользователи' },
-        { id: 'settings',      icon: '⚙', label: 'Настройки' },
+        { id: 'cashier',       icon: HandCoins,    label: 'Касса' },
+        { id: 'counterparties',icon: Users,        label: 'Контрагенты' },
+        { id: 'handbook',      icon: BookOpen,     label: 'Справочник' },
+        { id: 'users',         icon: UserRoundCog, label: 'Пользователи' },
+        { id: 'settings',      icon: Settings,     label: 'Настройки' },
+      ],
+    },
+  ],
+  admin: [
+    {
+      group: 'АЗС',
+      items: [
+        { id: 'fuel-supply',  icon: Truck,       label: 'Поступление топлива' },
+        { id: 'tanks',        icon: CircleGauge, label: 'Резервуары' },
+        { id: 'calibrations', icon: Wrench,      label: 'Поверки' },
+      ],
+    },
+    {
+      group: 'Управление',
+      items: [
+        { id: 'shifts',        icon: Receipt,   label: 'Смены' },
+        { id: 'cashier',       icon: HandCoins, label: 'Касса' },
+        { id: 'counterparties',icon: Users,     label: 'Контрагенты' },
       ],
     },
   ],
@@ -80,27 +116,39 @@ const MENU = {
   {
     group: 'Работа',
     items: [
-      { id: 'dashboard', icon: '◫', label: 'Главная' },
-      { id: 'cashier',   icon: '📝', label: 'Сдать отчёт' },
+      { id: 'dashboard', icon: BarChart3, label: 'Главная' },
+      { id: 'cashier',   icon: FileText,  label: 'Сдать отчёт' },
     ],
   },
 ],
+}
+
+const ROLE_START_PAGE = {
+  owner: 'dashboard',
+  admin: 'fuel-supply',
+  cashier: 'cashier',
+}
+
+const ROLE_ALLOWED_PAGES = {
+  owner: new Set(['dashboard', 'shifts', 'sales', 'fuel-supply', 'tanks', 'finance', 'accounts', 'reports-pl', 'reports-cf', 'calibrations', 'cashier', 'counterparties', 'handbook', 'users', 'settings', 'myreport']),
+  admin: new Set(['cashier', 'shifts', 'fuel-supply', 'tanks', 'calibrations', 'counterparties']),
+  cashier: new Set(['dashboard', 'cashier']),
 }
 
 /* ════════════════════════════════════════════════
    УТИЛИТЫ
 ════════════════════════════════════════════════ */
 function fk(n) {
-  if (n === null || n === undefined || isNaN(n)) return '0'
-  const a = Math.abs(n), s = n < 0 ? '-' : ''
-  if (a >= 1000000) return s + (a / 1000000).toFixed(2) + 'М'
-  if (a >= 1000) return s + (a / 1000).toFixed(0) + 'к'
-  return s + Math.round(a)
+  const value = Number(n)
+  if (!Number.isFinite(value)) return '0.00'
+  return value.toLocaleString('ru-RU', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
 }
 
 function fkFull(n) {
-  if (n === null || n === undefined || isNaN(n)) return '0'
-  return Math.round(n).toLocaleString('ru')
+  return fk(n)
 }
 
 function fixFuel(name) {
@@ -323,139 +371,140 @@ function todayISO() {
 ════════════════════════════════════════════════ */
 export default function MainApp() {
   const { user, logout } = useAuth()
-  const [page, setPage] = useState(user?.role === 'cashier' ? 'cashier' : 'dashboard')
+  const [page, setPage] = useState(() => ROLE_START_PAGE[user?.role] || 'dashboard')
   const [collapsed, setCollapsed] = useState(false)
   const groups = MENU[user?.role] || MENU.owner
+  const flatMenu = groups.flatMap(group => group.items)
+  const activeItem = flatMenu.find(item => item.id === page)
+  const userRole = user?.role === 'owner' ? 'Владелец' : user?.role === 'admin' ? 'Администратор' : 'Кассир'
+  const userInitial = user?.name?.slice(0, 1) || 'U'
+
+  useEffect(() => {
+    const allowed = ROLE_ALLOWED_PAGES[user?.role] || ROLE_ALLOWED_PAGES.owner
+    if (!allowed.has(page)) {
+      setPage(ROLE_START_PAGE[user?.role] || 'dashboard')
+    }
+  }, [user?.role, page])
 
   return (
-    <div style={{ display: 'flex', height: '100vh', background: C.bg, overflow: 'hidden' }}>
+    <div className={`app-shell ${collapsed ? 'is-collapsed' : ''}`}>
 
       {/* ═══════════════════ SIDEBAR ═══════════════════ */}
-      <aside style={{
-        width: collapsed ? '64px' : '230px',
-        flexShrink: 0,
-        background: C.sidebar,
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100vh',
-        transition: 'width .2s',
-      }}>
+      <aside className="app-sidebar">
         {/* Logo */}
-        <div style={{
-          padding: collapsed ? '16px 8px' : '18px 16px',
-          borderBottom: '1px solid rgba(255,255,255,.06)',
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px',
-        }}>
-          {!collapsed && (
-            <img src="/logo.png" alt="PIT STOP"
-              style={{ height: '52px', objectFit: 'contain' }}
-              onError={e => { e.target.style.display = 'none' }} />
-          )}
-          <button onClick={() => setCollapsed(!collapsed)} style={{
-            background: 'rgba(255,255,255,.04)',
-            border: '1px solid rgba(255,255,255,.08)',
-            borderRadius: '6px',
-            color: 'rgba(255,255,255,.5)',
-            cursor: 'pointer', padding: '6px 8px', fontSize: '12px',
-            flexShrink: 0,
-          }}>
-            {collapsed ? '→' : '←'}
+        <div className="app-brand">
+          <div className="brand-mark">
+            <img src="/logo.png" alt="PIT STOP" onError={e => { e.currentTarget.style.display = 'none' }} />
+          </div>
+          <div className="brand-copy">
+            <div className="brand-title">PIT STOP</div>
+            <div className="brand-subtitle">Premium POS</div>
+          </div>
+          <button className="icon-button sidebar-toggle" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Развернуть меню' : 'Свернуть меню'}>
+            {collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
           </button>
         </div>
 
         {/* Nav */}
-        <nav style={{ flex: 1, padding: '8px 8px', overflowY: 'auto', overflowX: 'hidden' }}>
+        <nav className="app-nav">
           {groups.map((g, gi) => (
-            <div key={gi} style={{ marginBottom: '12px' }}>
+            <div key={gi} className="nav-group">
               {!collapsed && (
-                <div style={{
-                  fontSize: '10px', color: 'rgba(255,255,255,.3)',
-                  letterSpacing: '1px', textTransform: 'uppercase', fontWeight: 600,
-                  padding: '8px 12px 6px',
-                }}>
-                  {g.group}
-                </div>
+                <div className="nav-group-title">{g.group}</div>
               )}
-              {g.items.map(m => (
-                <button key={m.id} onClick={() => setPage(m.id)} title={collapsed ? m.label : ''}
-                  style={{
-                    width: '100%', display: 'flex', alignItems: 'center',
-                    gap: collapsed ? '0' : '11px',
-                    padding: collapsed ? '10px 0' : '8px 12px',
-                    borderRadius: '7px', border: 'none',
-                    background: page === m.id ? C.sideActive : 'transparent',
-                    color: page === m.id ? '#a3aaee' : 'rgba(255,255,255,.55)',
-                    fontSize: '13px',
-                    fontWeight: page === m.id ? 500 : 400,
-                    cursor: 'pointer', marginBottom: '1px',
-                    textAlign: 'left',
-                    justifyContent: collapsed ? 'center' : 'flex-start',
-                    transition: 'all .12s',
-                  }}>
-                  <span style={{ fontSize: '14px', width: '18px', textAlign: 'center', flexShrink: 0 }}>{m.icon}</span>
-                  {!collapsed && <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.label}</span>}
+              {g.items.map(m => {
+                const Icon = m.icon
+                return (
+                <button key={m.id} onClick={() => setPage(m.id)} title={collapsed ? m.label : ''} className={`nav-item ${page === m.id ? 'is-active' : ''}`}>
+                  <span className="nav-icon"><Icon size={18} strokeWidth={2} /></span>
+                  {!collapsed && <span className="nav-label">{m.label}</span>}
                 </button>
-              ))}
+              )})}
             </div>
           ))}
         </nav>
 
         {/* User */}
-        <div style={{ padding: collapsed ? '10px 8px' : '12px', borderTop: '1px solid rgba(255,255,255,.06)' }}>
+        <div className="sidebar-user">
           {collapsed ? (
-            <button onClick={logout} title="Выйти" style={{
-              width: '100%', background: 'rgba(255,255,255,.04)',
-              border: '1px solid rgba(255,255,255,.08)', borderRadius: '7px',
-              padding: '10px 0', color: 'rgba(255,255,255,.5)',
-              fontSize: '14px', cursor: 'pointer',
-            }}>↶</button>
+            <button className="icon-button logout-compact" onClick={logout} title="Выйти" aria-label="Выйти">
+              <LogOut size={17} />
+            </button>
           ) : (
             <>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
-                <div style={{
-                  width: '34px', height: '34px', background: C.primary, borderRadius: '50%',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: '13px', fontWeight: 600, color: '#fff', flexShrink: 0,
-                }}>{user?.name?.slice(0,1) || 'U'}</div>
-                <div style={{ overflow: 'hidden', flex: 1 }}>
-                  <div style={{ fontSize: '12px', color: '#fff', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {user?.name}
-                  </div>
-                  <div style={{ fontSize: '10px', color: 'rgba(255,255,255,.4)' }}>
-                    {user?.role === 'owner' ? 'Владелец' : user?.role === 'admin' ? 'Администратор' : 'Кассир'}
-                  </div>
+              <div className="user-card">
+                <div className="user-avatar">{userInitial}</div>
+                <div className="user-meta">
+                  <div className="user-name">{user?.name}</div>
+                  <div className="user-role">{userRole}</div>
                 </div>
               </div>
-              <button onClick={logout} style={{
-                width: '100%', background: 'transparent',
-                border: '1px solid rgba(255,255,255,.1)', borderRadius: '7px',
-                padding: '7px', color: 'rgba(255,255,255,.5)',
-                fontSize: '11px', cursor: 'pointer',
-              }}>Выйти</button>
+              <button className="logout-button" onClick={logout}>
+                <LogOut size={15} />
+                <span>Выйти</span>
+              </button>
             </>
           )}
         </div>
       </aside>
 
       {/* ═══════════════════ CONTENT ═══════════════════ */}
-      <main style={{ flex: 1, overflow: 'auto', background: C.bg }}>
-      {page === 'dashboard'      && (user?.role === 'cashier' ? <PageCashierDashboard /> : <PageDashboard setPage={setPage} />)}
-      {page === 'shifts'         && <PageShifts />}
-      {page === 'sales'          && <PageSales />}
-      {page === 'fuel-supply'    && <PageFuelSupply />}
-      {page === 'tanks'          && <PageTanks />}
-      {page === 'finance'        && <PageFinance />}
-      {page === 'accounts'       && <PageAccounts />}
-      {page === 'reports-pl'     && <PageReportPL />}
-      {page === 'reports-cf'     && <PageReportCF />}
-      {page === 'calibrations'   && <PageCalibrations />}
-      {page === 'cashier'        && (user?.role === 'cashier' ? <PageShiftSubmit /> : <PageCashier />)}
-      {page === 'counterparties' && <PageCounterparties />}
-      {page === 'handbook'       && <PageHandbook />}
-      {page === 'users'          && <PageUsers />}
-      {page === 'settings'       && <PageSettings />}
-      {page === 'myreport'       && <PageMyReport />}
-    </main>
+      <main className="app-main">
+        <header className="app-topbar">
+          <div>
+            <div className="topbar-kicker">Рабочее пространство</div>
+            <div className="topbar-title">{activeItem?.label || 'PIT STOP'}</div>
+          </div>
+          <div className="topbar-actions">
+            <div className="status-pill">
+              <span className="status-dot" />
+              Online
+            </div>
+            <div className="topbar-date">
+              {new Date().toLocaleDateString('ru', { day: 'numeric', month: 'long', year: 'numeric' })}
+            </div>
+            <div className="topbar-avatar">{userInitial}</div>
+          </div>
+        </header>
+        <div className="app-content">
+          {page === 'dashboard'      && (user?.role === 'cashier' ? <PageCashierDashboard /> : <PageDashboard setPage={setPage} />)}
+          {page === 'shifts'         && <PageShifts />}
+          {page === 'sales'          && <PageSales />}
+          {page === 'fuel-supply'    && <PageFuelSupply />}
+          {page === 'tanks'          && <PageTanks />}
+          {page === 'finance'        && <PageFinance />}
+          {page === 'accounts'       && <PageAccounts />}
+          {page === 'reports-pl'     && <PageReportPL />}
+          {page === 'reports-cf'     && <PageReportCF />}
+          {page === 'calibrations'   && <PageCalibrations />}
+          {page === 'cashier'        && (user?.role === 'cashier' ? <PageShiftSubmit /> : <PageCashier />)}
+          {page === 'counterparties' && <PageCounterparties />}
+          {page === 'handbook'       && <PageHandbook />}
+          {page === 'users'          && <PageUsers />}
+          {page === 'settings'       && <PageSettings />}
+          {page === 'myreport'       && <PageMyReport />}
+        </div>
+      </main>
+
+      {/* ═══════════════════ MOBILE BOTTOM NAV ═══════════════════ */}
+      <nav className="mob-nav">
+        {flatMenu.map(m => {
+          const Icon = m.icon
+          const active = page === m.id
+          return (
+            <button key={m.id} className={`mob-nav-item ${active ? 'is-active' : ''}`} onClick={() => setPage(m.id)}>
+              <span className="mob-nav-icon">
+                <Icon size={19} strokeWidth={active ? 2.5 : 1.8} />
+              </span>
+              <span className="mob-nav-label">{m.label}</span>
+            </button>
+          )
+        })}
+        <button className="mob-nav-item" onClick={logout} style={{ marginLeft: 'auto' }}>
+          <span className="mob-nav-icon"><LogOut size={18} strokeWidth={1.8} /></span>
+          <span className="mob-nav-label">Выйти</span>
+        </button>
+      </nav>
     </div>
   )
 }
@@ -585,17 +634,6 @@ function Tag({ color, children, sm }) {
   )
 }
 
-function Empty({ icon, title, hint, action }) {
-  return (
-    <div style={{ textAlign: 'center', padding: '60px 20px', color: C.muted }}>
-      <div style={{ fontSize: '40px', marginBottom: '12px', opacity: .4 }}>{icon}</div>
-      <div style={{ fontSize: '14px', fontWeight: 600, color: C.text2, marginBottom: '4px' }}>{title}</div>
-      {hint && <div style={{ fontSize: '12px', marginBottom: '16px' }}>{hint}</div>}
-      {action}
-    </div>
-  )
-}
-
 function Card({ children, p = '20px', noBorder }) {
   return (
     <div style={{
@@ -624,54 +662,6 @@ function Stat({ label, value, unit, delta, color = C.primary, icon }) {
           </div>
         )}
       </div>
-    </div>
-  )
-}
-
-function Table({ columns, rows, onRowClick, empty }) {
-  return (
-    <div style={{ background: '#fff', border: `1px solid ${C.border}`, borderRadius: '10px', overflow: 'hidden' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-        <thead>
-          <tr style={{ background: '#fafbfc' }}>
-            {columns.map((c, i) => (
-              <th key={i} style={{
-                textAlign: c.align || 'left',
-                padding: '11px 16px', fontSize: '11px',
-                color: C.muted, fontWeight: 500, letterSpacing: '.3px',
-                textTransform: 'uppercase',
-                borderBottom: `1px solid ${C.border}`,
-                width: c.width,
-              }}>{c.label}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.length === 0 && (
-            <tr><td colSpan={columns.length} style={{ textAlign: 'center', padding: '40px', color: C.muted, fontSize: '13px' }}>
-              {empty || 'Нет данных'}
-            </td></tr>
-          )}
-          {rows.map((r, i) => (
-            <tr key={r.key ?? i}
-              onClick={() => onRowClick?.(r)}
-              style={{
-                borderBottom: `1px solid ${C.divider}`,
-                cursor: onRowClick ? 'pointer' : 'default',
-                transition: 'background .1s',
-              }}
-              onMouseEnter={e => e.currentTarget.style.background = '#fafbfc'}
-              onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-            >
-              {columns.map((c, ci) => (
-                <td key={ci} style={{ padding: '11px 16px', textAlign: c.align || 'left', color: C.text2 }}>
-                  {c.render ? c.render(r) : r[c.key]}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   )
 }
@@ -782,7 +772,7 @@ function PageDashboard({ setPage }) {
       <div style={{ padding: '20px 24px' }}>
 
         {/* KPI Row 1 */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px', marginBottom: '12px' }}>
+        <div className="g4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px', marginBottom: '12px' }}>
           <Stat label="Выручка"        value={fk(pl.rev)+' сом'} unit="за период" color={C.primary} icon="💰" delta={(deltaRev>=0?'+':'')+deltaRev+'%'} />
           <Stat label="Чистая прибыль" value={fk(pl.net)+' сом'} unit={`маржа ${pl.margin}%`} color={C.green} icon="📈" delta={(deltaNet>=0?'+':'')+deltaNet+'%'} />
           <Stat label="Себестоимость"  value={fk(pl.cogs)+' сом'} unit={`${(pl.cogs/pl.rev*100).toFixed(0)}% выручки`} color={C.red} icon="📦" />
@@ -790,7 +780,7 @@ function PageDashboard({ setPage }) {
         </div>
 
         {/* KPI Row 2 */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px', marginBottom: '20px' }}>
+        <div className="g4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px', marginBottom: '20px' }}>
           <Stat label="Объём топлива" value={fk(pl.fuelVol)+' л'} unit="продано литров" color={C.amber} icon="⛽" />
           <Stat label="Клиентов"      value={fkFull(pl.customers)} unit="чеков за период" color={C.blue} icon="👥" />
           <Stat label="Средний чек"   value={fk(pl.avgCheck)+' сом'} unit="на 1 клиента" color={C.purple} icon="🧾" />
@@ -798,7 +788,7 @@ function PageDashboard({ setPage }) {
         </div>
 
         {/* Тренд + Доля топлива */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 360px', gap: '14px', marginBottom: '20px' }}>
+        <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 360px', gap: '14px', marginBottom: '20px' }}>
 
           {/* Тренд выручки и прибыли */}
           <Card>
@@ -907,7 +897,7 @@ function PageDashboard({ setPage }) {
         </div>
 
         {/* Нижний ряд - 3 колонки */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '14px', marginBottom: '20px' }}>
+        <div className="g3" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '14px', marginBottom: '20px' }}>
 
           {/* P&L кратко */}
           <Card>
@@ -1011,7 +1001,7 @@ function PageDashboard({ setPage }) {
               Все смены →
             </button>
           </div>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+          <div className="tbl-wrap"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
             <thead>
               <tr style={{ background: '#fafbfc' }}>
                 {['№','Начало','Конец','Длит.','Оператор','Статус'].map(h => (
@@ -1039,7 +1029,7 @@ function PageDashboard({ setPage }) {
                 )
               })}
             </tbody>
-          </table>
+          </table></div>
         </Card>
       </div>
     </div>
@@ -1384,7 +1374,7 @@ function PageFinance() {
         {/* Таблица */}
         <div style={{ flex: 1, overflow: 'auto', padding: '20px 24px' }}>
           <Card p="0">
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+            <div className="tbl-wrap"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
               <thead>
                 <tr style={{ background: '#fafbfc', position: 'sticky', top: 0, zIndex: 1 }}>
                   {['Дата','Сумма','Счёт','Категория','Контрагент','Заметка',''].map(h => (
@@ -1430,7 +1420,7 @@ function PageFinance() {
                   )
                 })}
               </tbody>
-            </table>
+            </table></div>
           </Card>
         </div>
       </div>
@@ -1441,7 +1431,7 @@ function PageFinance() {
           title={editTxn ? 'Редактировать операцию' : mType === 'income' ? '+ Новый доход' : mType === 'expense' ? '− Новый расход' : '⇄ Новый перевод'}
           onClose={() => setModal(false)}
         >
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+          <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
             <Field label="Дата" required>
               <Input value={f.date} onChange={v => setField('date', v)} type="date" />
             </Field>
@@ -1505,7 +1495,7 @@ function PageFinance() {
             </label>
           </Field>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '8px', marginTop: '8px' }}>
+          <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '8px', marginTop: '8px' }}>
             <Btn outlined onClick={() => setModal(false)}>Отмена</Btn>
             <Btn color={mType === 'income' ? C.green : mType === 'expense' ? C.red : C.blue} onClick={handleSave}>
               {editTxn ? 'Сохранить изменения' : 'Добавить операцию'}
@@ -1572,14 +1562,18 @@ function PageCashier() {
   }
   async function loadShift(shift) {
     setCurrentShift(shift)
-    const [sales, report, cashflow] = await Promise.all([
+    const [sales, report, cashflow, advances, shortages] = await Promise.all([
       API.getShiftSales(shift.ShiftKey),
       API.getShiftReport(shift.ShiftKey),
       API.getCashflow({ shift_id: shift.ShiftKey }),
+      API.getAdvances({ shift_id: shift.ShiftKey }),
+      API.getShortages({ shift_id: shift.ShiftKey }),
     ])
     setShiftSales(sales)
     setShiftReport(report)
-    setShiftCashflow(cashflow)
+    setShiftExpenses(cashflow)
+    setShiftAdvances(advances)
+    setShiftShortages(shortages)
   }
 
   // ── Расчёты ──
@@ -1821,7 +1815,7 @@ function PageCashier() {
             <Card>
               <div style={{ fontSize: '13px', fontWeight: 600, color: C.text, marginBottom: '12px' }}>📊 Продажи топлива (по показаниям ТРК)</div>
               <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', minWidth: '500px' }}>
+                <div className="tbl-wrap"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', minWidth: '500px' }}>
                   <thead>
                     <tr style={{ background: '#fafbfc' }}>
                       {['Топливо','Литров','Цена','Выручка','Чеков'].map(h => (
@@ -1855,7 +1849,7 @@ function PageCashier() {
                       <td style={{ padding: '12px 14px', textAlign: 'right', fontWeight: 700 }}>{totalChecks}</td>
                     </tr>
                   </tbody>
-                </table>
+                </table></div>
               </div>
             </Card>
 
@@ -2079,7 +2073,7 @@ function PageCashier() {
         {tab === 'history' && (
           <Card p="0">
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', minWidth: '600px' }}>
+              <div className="tbl-wrap"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', minWidth: '600px' }}>
                 <thead>
                   <tr style={{ background: '#fafbfc' }}>
                     {['№','Дата','Оператор','Длит.','Статус',''].map(h => (
@@ -2107,7 +2101,7 @@ function PageCashier() {
                     )
                   })}
                 </tbody>
-              </table>
+              </table></div>
             </div>
           </Card>
         )}
@@ -2168,7 +2162,7 @@ function PageCashier() {
                             <div style={{ fontSize: '11px', color: C.muted }}>{x.reports.length} смен · {x.lit.toFixed(0)} л</div>
                           </div>
                         </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '12px' }}>
+                        <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '12px' }}>
                           <div style={{ padding: '6px 0' }}>
                             <div style={{ color: C.muted, fontSize: '10px' }}>Авансы</div>
                             <div style={{ color: C.amber, fontWeight: 700 }}>{fk(x.adv)} сом</div>
@@ -2195,7 +2189,7 @@ function PageCashier() {
                 История смен · {periodReports.length}
               </div>
               <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', minWidth: '800px' }}>
+                <div className="tbl-wrap"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', minWidth: '800px' }}>
                   <thead>
                     <tr style={{ background: '#fafbfc' }}>
                       {['Дата','Смена','Кассир','Литры','Нал','Карта','Безнал','Магаз.','Авансы','Недост.','ЗП'].map(h => (
@@ -2226,7 +2220,7 @@ function PageCashier() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </table></div>
               </div>
             </Card>
           </>
@@ -2238,7 +2232,7 @@ function PageCashier() {
         <Modal title="↓ Записать аванс" onClose={() => setModal(null)}>
           <Field label="Сумма (сом)" required><Input value={f.amount} onChange={v => setField('amount', v)} type="number" placeholder="0" large /></Field>
           <Field label="Заметка"><Input value={f.note} onChange={v => setField('note', v)} placeholder="Например: на обед..." /></Field>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '8px' }}>
+          <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '8px' }}>
             <Btn outlined onClick={() => setModal(null)}>Отмена</Btn>
             <Btn color={C.amber} onClick={saveAdvance}>Записать аванс</Btn>
           </div>
@@ -2256,7 +2250,7 @@ function PageCashier() {
               options={['Списание брака','Возврат клиента','Кража','Ошибка кассира','Иное']} placeholder="Выберите..." />
           </Field>
           <Field label="Заметка"><Input value={f.note} onChange={v => setField('note', v)} placeholder="Подробности..." /></Field>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '8px' }}>
+          <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '8px' }}>
             <Btn outlined onClick={() => setModal(null)}>Отмена</Btn>
             <Btn color={C.red} onClick={saveShortage}>Записать</Btn>
           </div>
@@ -2275,7 +2269,7 @@ function PageCashier() {
           </Field>
           <Field label="Кому платили"><Input value={f.counterparty} onChange={v => setField('counterparty', v)} placeholder="Поставщик / лицо..." /></Field>
           <Field label="Заметка"><Input value={f.note} onChange={v => setField('note', v)} placeholder="За что..." /></Field>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '8px' }}>
+          <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '8px' }}>
             <Btn outlined onClick={() => setModal(null)}>Отмена</Btn>
             <Btn color={C.red} onClick={saveExpense}>Записать расход</Btn>
           </div>
@@ -2313,7 +2307,7 @@ function PageCashier() {
             )
           })()}
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '8px' }}>
+          <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '8px' }}>
             <Btn outlined onClick={() => setModal(null)}>Отмена</Btn>
             <Btn onClick={saveHandover}>💾 Сохранить отчёт</Btn>
           </div>
@@ -2541,26 +2535,6 @@ function SectionTitle({ children }) {
 }
 
 /* ════════════════════════════════════════════════
-   ВРЕМЕННЫЕ ЗАГЛУШКИ — НАПИШЕМ ДАЛЬШЕ
-════════════════════════════════════════════════ */
-function PageStub({ title, subtitle, icon }) {
-  return (
-    <div>
-      <PageHeader title={title} subtitle={subtitle} />
-      <div style={{ padding: '60px 24px' }}>
-        <Card>
-          <div style={{ textAlign: 'center', padding: '40px 20px' }}>
-            <div style={{ fontSize: '48px', marginBottom: '16px', opacity: .5 }}>{icon}</div>
-            <div style={{ fontSize: '16px', fontWeight: 600, color: C.text, marginBottom: '6px' }}>Раздел готовится</div>
-            <div style={{ fontSize: '13px', color: C.muted }}>Полный функционал будет добавлен в следующей итерации</div>
-          </div>
-        </Card>
-      </div>
-    </div>
-  )
-}
-
-/* ════════════════════════════════════════════════
    ГРАДУИРОВОЧНАЯ ТАБЛИЦА РЕЗЕРВУАРОВ
    Уровень (см) → Объём (литры)
 ════════════════════════════════════════════════ */
@@ -2578,6 +2552,25 @@ function cmToLiters(cm, tank) {
   if (idx < 0) return 0
   if (idx >= t.length) return t[t.length - 1]
   return t[idx]
+}
+
+const DEFAULT_TANKS = [
+  { id: 1, name: 'Резервуар №1', fuel: 'АИ-92', tank: '25', capacity: 25833, color: C.primary },
+  { id: 2, name: 'Резервуар №2', fuel: 'АИ-95', tank: '10', capacity: 10634, color: C.green },
+  { id: 3, name: 'Резервуар №3', fuel: 'ДТ',    tank: '8',  capacity: 8280,  color: C.amber },
+]
+
+function buildTankConfig(settings = {}) {
+  return DEFAULT_TANKS.map((tank, idx) => {
+    const n = idx + 1
+    return {
+      ...tank,
+      name: settings[`tank_${n}_name`] || tank.name,
+      fuel: settings[`tank_${n}_fuel`] || tank.fuel,
+      tank: settings[`tank_${n}_size`] || tank.tank,
+      capacity: parseFloat(settings[`tank_${n}_capacity`]) || tank.capacity,
+    }
+  })
 }
 
 /* ════════════════════════════════════════════════
@@ -2651,7 +2644,7 @@ function PageShifts() {
 
       <div style={{ padding: '20px 24px' }}>
         {/* KPI */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px', marginBottom: '20px' }}>
+        <div className="g4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px', marginBottom: '20px' }}>
           <Stat label="Всего смен"     value={stats.total}     unit="за период" color={C.primary} icon="⟳" />
           <Stat label="Открытых"        value={stats.open}      unit="в работе"  color={C.amber}   icon="●" />
           <Stat label="Закрытых"        value={stats.closed}    unit="завершены" color={C.green}   icon="✓" />
@@ -2686,7 +2679,7 @@ function PageShifts() {
 
         {/* Таблица */}
         <Card p="0">
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+          <div className="tbl-wrap"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
             <thead>
               <tr style={{ background: '#fafbfc' }}>
                 {['№ Смены','Дата начала','Дата конца','Длит.','Оператор','Статус',''].map(h => (
@@ -2722,7 +2715,7 @@ function PageShifts() {
                 )
               })}
             </tbody>
-          </table>
+          </table></div>
         </Card>
       </div>
 
@@ -2765,7 +2758,7 @@ function ShiftDetails({ shift, sales }) {
     <div>
       {/* Header info */}
       <div style={{ background: C.input, borderRadius: '8px', padding: '14px', marginBottom: '16px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px' }}>
+        <div className="g4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px' }}>
           <div>
             <div style={{ fontSize: '10px', color: C.muted, textTransform: 'uppercase', marginBottom: '3px' }}>Оператор</div>
             <div style={{ fontSize: '13px', fontWeight: 600, color: C.text }}>{shift.OperatorName || '—'}</div>
@@ -2786,7 +2779,7 @@ function ShiftDetails({ shift, sales }) {
       </div>
 
       {/* KPI */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '10px', marginBottom: '16px' }}>
+      <div className="g3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '10px', marginBottom: '16px' }}>
         <div style={{ background: C.primary + '10', border: `1px solid ${C.primary}30`, borderRadius: '8px', padding: '12px' }}>
           <div style={{ fontSize: '10px', color: C.muted, textTransform: 'uppercase', marginBottom: '4px' }}>Выручка</div>
           <div style={{ fontSize: '20px', fontWeight: 700, color: C.primary }}>{fk(totals.rev)} сом</div>
@@ -2805,7 +2798,7 @@ function ShiftDetails({ shift, sales }) {
       <div style={{ marginBottom: '16px' }}>
         <div style={{ fontSize: '12px', fontWeight: 600, color: C.text, marginBottom: '10px' }}>Продажи по топливу</div>
         <div style={{ background: '#fff', border: `1px solid ${C.border}`, borderRadius: '8px', overflow: 'hidden' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+          <div className="tbl-wrap"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
             <thead>
               <tr style={{ background: '#fafbfc' }}>
                 <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: '10px', color: C.muted, textTransform: 'uppercase', letterSpacing: '.3px', borderBottom: `1px solid ${C.divider}` }}>Топливо</th>
@@ -2832,7 +2825,7 @@ function ShiftDetails({ shift, sales }) {
                 )
               })}
             </tbody>
-          </table>
+          </table></div>
         </div>
       </div>
 
@@ -2953,7 +2946,7 @@ function PageSales() {
 
       <div style={{ padding: '20px 24px' }}>
         {/* KPI */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px', marginBottom: '20px' }}>
+        <div className="g4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px', marginBottom: '20px' }}>
           <Stat label="Выручка"     value={fk(totalRev)+' сом'} unit="за период" color={C.primary} icon="💰" />
           <Stat label="Объём"        value={totalVol.toFixed(1)+' л'} unit="литров" color={C.green} icon="⛽" />
           <Stat label="Чеков"        value={filtered.length} unit="транзакций" color={C.amber} icon="🧾" />
@@ -2961,7 +2954,7 @@ function PageSales() {
         </div>
 
         {/* По топливу */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '12px', marginBottom: '20px' }}>
+        <div className="g3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '12px', marginBottom: '20px' }}>
           {['АИ-92','АИ-95','ДТ'].map(f => {
             const t = fuelStats[f] || { vol: 0, rev: 0, cnt: 0 }
             const c = { 'АИ-92': C.primary, 'АИ-95': C.green, 'ДТ': C.amber }[f]
@@ -3024,7 +3017,7 @@ function PageSales() {
 
         {/* Таблица */}
         <Card p="0">
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+          <div className="tbl-wrap"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
             <thead>
               <tr style={{ background: '#fafbfc' }}>
                 {['Время','Смена','ТРК','Топливо','Литры','Цена','Сумма','Оплата','Оператор'].map(h => (
@@ -3056,7 +3049,7 @@ function PageSales() {
                 )
               })}
             </tbody>
-          </table>
+          </table></div>
 
           {/* Пагинация */}
           {totalPages > 1 && (
@@ -3080,48 +3073,43 @@ function PageSales() {
    ПОСТУПЛЕНИЕ ТОПЛИВА (заглушка пока — следующий этап)
 ════════════════════════════════════════════════ */
 /* ════════════════════════════════════════════════
-   КОНФИГУРАЦИЯ РЕЗЕРВУАРОВ
-════════════════════════════════════════════════ */
-const TANKS_CONFIG = [
-  { id: 1, name: 'Резервуар №1', fuel: 'АИ-92', tank: '25', capacity: 25833, color: C.primary },
-  { id: 2, name: 'Резервуар №2', fuel: 'АИ-95', tank: '10', capacity: 10634, color: C.green },
-  { id: 3, name: 'Резервуар №3', fuel: 'ДТ',    tank: '8',  capacity: 8280,  color: C.amber },
-]
-
-/* ════════════════════════════════════════════════
    ПОСТУПЛЕНИЕ ТОПЛИВА
 ════════════════════════════════════════════════ */
 function PageFuelSupply() {
-  const [supplies, setSupplies] = useState([
-    {
-      id: 1, date: '2026-05-05', supplier: 'Газпром нефть', fuel: 'АИ-92',
-      liters_doc: 8500, density: 0.745, temperature: 18, price: 65.50, total: 556750,
-      doc_number: 'ТТН-2026/0512', driver: 'Иванов В.А.', vehicle: 'А123ВС01',
-      tank: '25', level_before_cm: 95, level_after_cm: 124,
-      liters_actual: 11200 - 8525, photo: null, note: '',
-      created_at: '2026-05-05 14:32',
-    },
-    {
-      id: 2, date: '2026-05-03', supplier: 'Роснефть', fuel: 'АИ-95',
-      liters_doc: 4500, density: 0.738, temperature: 16, price: 70.20, total: 315900,
-      doc_number: 'ТТН-2026/0498', driver: 'Петров С.М.', vehicle: 'В456ВН01',
-      tank: '10', level_before_cm: 72, level_after_cm: 105,
-      liters_actual: 5560 - 3421, photo: null, note: '',
-      created_at: '2026-05-03 10:15',
-    },
-  ])
-
+  const [tankConfig, setTankConfig] = useState(DEFAULT_TANKS)
+  const [supplies, setSupplies] = useState([])
+  const [loading, setLoading] = useState(true)
   const [modal, setModal] = useState(false)
   const [editId, setEditId] = useState(null)
   const [filterFuel, setFilterFuel] = useState('')
   const [filterSupplier, setFilterSupplier] = useState('')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
+  const [toast, setToast] = useState('')
+
+  function showToast(m) { setToast(m); setTimeout(() => setToast(''), 2500) }
+
+  useEffect(() => { init() }, [])
+
+  async function init() {
+    setLoading(true)
+    try {
+      const [settings, data] = await Promise.all([
+        API.getSettings(),
+        API.getFuelSupplies({}),
+      ])
+      setTankConfig(buildTankConfig(settings))
+      setSupplies(data)
+    } catch (e) {
+      console.error(e)
+    }
+    setLoading(false)
+  }
 
   // Form state
   const [f, setF] = useState({
     date: todayISO(), supplier: '', fuel: 'АИ-92',
-    liters_doc: '', density: '', temperature: '', price: '',
+    liters_doc: '', density: '', temperature: '',
     doc_number: '', driver: '', vehicle: '',
     tank: '25', level_before_cm: '', level_after_cm: '',
     photo: null, note: '',
@@ -3133,15 +3121,17 @@ function PageFuelSupply() {
 
   // Auto-set tank when fuel changes
   useEffect(() => {
-    const t = TANKS_CONFIG.find(t => t.fuel === f.fuel)
-    if (t && f.tank !== t.tank) setField('tank', t.tank)
-  }, [f.fuel])
+    const t = tankConfig.find(t => t.fuel === f.fuel)
+    if (t && f.tank !== t.tank) {
+      setF(prev => ({ ...prev, tank: t.tank }))
+    }
+  }, [f.fuel, f.tank, tankConfig])
 
   function openAdd() {
     setEditId(null)
     setF({
       date: todayISO(), supplier: '', fuel: 'АИ-92',
-      liters_doc: '', density: '', temperature: '', price: '',
+      liters_doc: '', density: '', temperature: '',
       doc_number: '', driver: '', vehicle: '',
       tank: '25', level_before_cm: '', level_after_cm: '',
       photo: null, note: '',
@@ -3155,49 +3145,56 @@ function PageFuelSupply() {
     setField('photo', URL.createObjectURL(file))
   }
 
-  function handleSave() {
-    if (!f.supplier || !f.liters_doc || !f.price) {
-      alert('Заполните: поставщик, литры, цена')
+  async function handleSave() {
+    if (!f.supplier || !f.liters_doc || !f.level_before_cm || !f.level_after_cm) {
+      alert('Заполните: поставщик, литры по накладной и фактические замеры')
       return
     }
     const litersBefore = cmToLiters(f.level_before_cm, f.tank)
     const litersAfter = cmToLiters(f.level_after_cm, f.tank)
     const actual = litersAfter - litersBefore
-    const total = parseFloat(f.liters_doc) * parseFloat(f.price)
+    const variance = actual - parseFloat(f.liters_doc)
 
     const item = {
-      id: editId || Date.now(),
       date: f.date,
       supplier: f.supplier,
       fuel: f.fuel,
       liters_doc: parseFloat(f.liters_doc),
       density: parseFloat(f.density) || null,
       temperature: parseFloat(f.temperature) || null,
-      price: parseFloat(f.price),
-      total,
-      doc_number: f.doc_number,
-      driver: f.driver,
-      vehicle: f.vehicle,
+      doc_number: f.doc_number || null,
+      driver: f.driver || null,
+      vehicle: f.vehicle || null,
       tank: f.tank,
       level_before_cm: parseFloat(f.level_before_cm) || 0,
       level_after_cm: parseFloat(f.level_after_cm) || 0,
       liters_actual: actual,
-      photo: f.photo,
-      note: f.note,
-      created_at: new Date().toLocaleString('ru'),
+      variance,
+      note: f.note || null,
     }
 
-    if (editId) {
-      setSupplies(p => p.map(s => s.id === editId ? item : s))
-    } else {
-      setSupplies(p => [item, ...p])
+    try {
+      if (editId) {
+        const { data: updated } = await supabase.from('pitstop_fuel_supply').update(item).eq('id', editId).select().single()
+        if (updated) setSupplies(p => p.map(s => s.id === editId ? updated : s))
+        else setSupplies(p => p.map(s => s.id === editId ? { ...s, ...item } : s))
+      } else {
+        const saved = await API.addFuelSupply(item)
+        if (saved) setSupplies(p => [saved, ...p])
+      }
+      setModal(false)
+      showToast(editId ? '✅ Поступление обновлено' : '✅ Поступление добавлено')
+    } catch (e) {
+      console.error(e)
+      alert('Ошибка сохранения: ' + e.message)
     }
-    setModal(false)
   }
 
-  function deleteSupply(id) {
+  async function handleDelete(id) {
     if (!confirm('Удалить поступление?')) return
+    await API.deleteFuelSupply(id)
     setSupplies(p => p.filter(s => s.id !== id))
+    showToast('🗑 Удалено')
   }
 
   // Расчёты для предпросмотра в форме
@@ -3206,7 +3203,8 @@ function PageFuelSupply() {
   const previewActual = previewLitersAfter - previewLitersBefore
   const previewDiff = previewActual - (parseFloat(f.liters_doc) || 0)
   const previewDiffPct = f.liters_doc > 0 ? (previewDiff / parseFloat(f.liters_doc) * 100).toFixed(1) : 0
-  const previewTotal = (parseFloat(f.liters_doc) || 0) * (parseFloat(f.price) || 0)
+  const fuelKinds = [...new Set(tankConfig.map(t => t.fuel).filter(Boolean))]
+  const fuelColor = fuel => tankConfig.find(t => t.fuel === fuel)?.color || ({ 'АИ-92': C.primary, 'АИ-95': C.green, 'ДТ': C.amber }[fuel] || C.muted)
 
   // Фильтрация
   const filtered = supplies.filter(s => {
@@ -3219,46 +3217,49 @@ function PageFuelSupply() {
 
   // Статистика
   const stats = filtered.reduce((acc, s) => {
-    acc.totalLiters += s.liters_doc
-    acc.totalSum += s.total
+    acc.totalDocLiters += parseFloat(s.liters_doc || 0)
+    acc.totalActualLiters += parseFloat(s.liters_actual || 0)
+    acc.totalVariance += parseFloat(s.variance ?? ((s.liters_actual || 0) - (s.liters_doc || 0)))
     acc.count += 1
-    if (!acc.byFuel[s.fuel]) acc.byFuel[s.fuel] = { liters: 0, sum: 0, count: 0 }
-    acc.byFuel[s.fuel].liters += s.liters_doc
-    acc.byFuel[s.fuel].sum += s.total
+    if (!acc.byFuel[s.fuel]) acc.byFuel[s.fuel] = { doc: 0, actual: 0, diff: 0, count: 0 }
+    acc.byFuel[s.fuel].doc += parseFloat(s.liters_doc || 0)
+    acc.byFuel[s.fuel].actual += parseFloat(s.liters_actual || 0)
+    acc.byFuel[s.fuel].diff += parseFloat(s.variance ?? ((s.liters_actual || 0) - (s.liters_doc || 0)))
     acc.byFuel[s.fuel].count += 1
     return acc
-  }, { totalLiters: 0, totalSum: 0, count: 0, byFuel: {} })
-
-  const avgPrice = stats.totalLiters > 0 ? stats.totalSum / stats.totalLiters : 0
+  }, { totalDocLiters: 0, totalActualLiters: 0, totalVariance: 0, count: 0, byFuel: {} })
 
   return (
     <div>
+      {toast && (
+        <div style={{ background: C.green + '15', borderBottom: `1px solid ${C.green}40`, padding: '10px 24px', fontSize: '12px', color: C.green, fontWeight: 600 }}>{toast}</div>
+      )}
       <PageHeader
         title="Поступление топлива"
-        subtitle={`${filtered.length} поступлений · ${fk(stats.totalLiters)} л · ${fk(stats.totalSum)} сом`}
+        subtitle={`${filtered.length} поступлений · ${fk(stats.totalDocLiters)} л по накладным · ${fk(stats.totalVariance)} л расхождение`}
         actions={
           <>
-            <Btn sm outlined>↓ Экспорт</Btn>
+            <Btn sm outlined onClick={init}>↻ Обновить</Btn>
             <Btn sm onClick={openAdd}>+ Новое поступление</Btn>
           </>
         }
       />
 
       <div style={{ padding: '20px 24px' }}>
+        {loading && <div style={{ textAlign: 'center', padding: '30px', color: C.muted }}>Загрузка...</div>}
         {/* KPI */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px', marginBottom: '20px' }}>
+        <div className="g4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px', marginBottom: '20px' }}>
           <Stat label="Поступлений"      value={stats.count}             unit="накладных"          color={C.primary} icon="🚛" />
-          <Stat label="Объём закупки"    value={fk(stats.totalLiters)+' л'} unit="всего литров"    color={C.green}   icon="⛽" />
-          <Stat label="Сумма закупки"    value={fk(stats.totalSum)+' сом'} unit="за период"        color={C.amber}   icon="💰" />
-          <Stat label="Средняя цена"     value={avgPrice.toFixed(2)+' сом'} unit="за литр"          color={C.purple}  icon="📊" />
+          <Stat label="По накладным"     value={fk(stats.totalDocLiters)+' л'} unit="документ"    color={C.green}   icon="📄" />
+          <Stat label="Факт в баке"      value={fk(stats.totalActualLiters)+' л'} unit="по таблице" color={C.amber}   icon="⛽" />
+          <Stat label="Расхождение"      value={fk(stats.totalVariance)+' л'} unit="факт - документ" color={stats.totalVariance >= 0 ? C.green : C.red}  icon="⚖️" />
         </div>
 
         {/* По топливу */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '12px', marginBottom: '20px' }}>
-          {['АИ-92','АИ-95','ДТ'].map(fuel => {
-            const t = stats.byFuel[fuel] || { liters: 0, sum: 0, count: 0 }
-            const c = { 'АИ-92': C.primary, 'АИ-95': C.green, 'ДТ': C.amber }[fuel]
-            const avg = t.liters > 0 ? t.sum / t.liters : 0
+        <div className="g3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '12px', marginBottom: '20px' }}>
+          {fuelKinds.map(fuel => {
+            const t = stats.byFuel[fuel] || { doc: 0, actual: 0, diff: 0, count: 0 }
+            const c = fuelColor(fuel)
             return (
               <Card key={fuel}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
@@ -3268,19 +3269,21 @@ function PageFuelSupply() {
                   </div>
                   <span style={{ fontSize: '11px', color: C.muted }}>{t.count} поступл.</span>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                   <div>
-                    <div style={{ fontSize: '10px', color: C.muted, textTransform: 'uppercase', marginBottom: '2px' }}>Литров</div>
-                    <div style={{ fontSize: '14px', fontWeight: 700, color: C.text }}>{fk(t.liters)}</div>
+                    <div style={{ fontSize: '10px', color: C.muted, textTransform: 'uppercase', marginBottom: '2px' }}>По накладной</div>
+                    <div style={{ fontSize: '14px', fontWeight: 700, color: C.text }}>{fk(t.doc)}</div>
                   </div>
                   <div>
-                    <div style={{ fontSize: '10px', color: C.muted, textTransform: 'uppercase', marginBottom: '2px' }}>Сумма</div>
-                    <div style={{ fontSize: '14px', fontWeight: 700, color: c }}>{fk(t.sum)} сом</div>
+                    <div style={{ fontSize: '10px', color: C.muted, textTransform: 'uppercase', marginBottom: '2px' }}>Факт</div>
+                    <div style={{ fontSize: '14px', fontWeight: 700, color: c }}>{fk(t.actual)} л</div>
                   </div>
                 </div>
                 <div style={{ borderTop: `1px solid ${C.divider}`, paddingTop: '8px', marginTop: '10px', display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ fontSize: '11px', color: C.muted }}>Ср. цена</span>
-                  <span style={{ fontSize: '12px', fontWeight: 600, color: C.text }}>{avg.toFixed(2)} сом/л</span>
+                  <span style={{ fontSize: '11px', color: C.muted }}>Расхождение</span>
+                  <span style={{ fontSize: '12px', fontWeight: 600, color: t.diff >= 0 ? C.green : C.red }}>
+                    {t.diff >= 0 ? '+' : ''}{fk(t.diff)} л
+                  </span>
                 </div>
               </Card>
             )
@@ -3299,7 +3302,7 @@ function PageFuelSupply() {
                 backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%239ca3af' stroke-width='1.5' fill='none'/%3E%3C/svg%3E")`,
                 backgroundRepeat: 'no-repeat', backgroundPosition: 'right 10px center' }}>
               <option value="">Все виды</option>
-              <option>АИ-92</option><option>АИ-95</option><option>ДТ</option>
+              {fuelKinds.map(fuel => <option key={fuel}>{fuel}</option>)}
             </select>
             <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)}
               style={{ background: '#fff', border: `1px solid ${C.faint}`, borderRadius: '7px', padding: '7px 12px', fontSize: '13px', color: C.text, outline: 'none', fontFamily: 'inherit' }} />
@@ -3314,21 +3317,21 @@ function PageFuelSupply() {
 
         {/* Таблица */}
         <Card p="0">
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+          <div className="tbl-wrap"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
             <thead>
               <tr style={{ background: '#fafbfc' }}>
-                {['Дата','Накладная','Поставщик','Топливо','Литры','Цена','Сумма','Плотн./Темп.','Замер','Сверка',''].map(h => (
+                {['Дата','Накладная','Поставщик','Топливо','По накладной','Факт','Расхождение','Плотн./Темп.','Замер',''].map(h => (
                   <th key={h} style={{ textAlign: 'left', padding: '10px 12px', fontSize: '10px', color: C.muted, fontWeight: 500, letterSpacing: '.3px', textTransform: 'uppercase', borderBottom: `1px solid ${C.border}` }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {filtered.length === 0 && (
-                <tr><td colSpan={11} style={{ textAlign: 'center', padding: '40px', color: C.muted }}>Нет поступлений</td></tr>
+              {!loading && filtered.length === 0 && (
+                <tr><td colSpan={10} style={{ textAlign: 'center', padding: '40px', color: C.muted }}>Нет поступлений. Нажмите «+ Новое поступление»</td></tr>
               )}
               {filtered.map(s => {
-                const c = { 'АИ-92': C.primary, 'АИ-95': C.green, 'ДТ': C.amber }[s.fuel]
-                const diff = s.liters_actual - s.liters_doc
+                const c = fuelColor(s.fuel)
+                const diff = (s.liters_actual || 0) - (s.liters_doc || 0)
                 const diffPct = s.liters_doc > 0 ? (diff / s.liters_doc * 100).toFixed(1) : 0
                 const diffOk = Math.abs(diffPct) < 1
                 return (
@@ -3337,39 +3340,35 @@ function PageFuelSupply() {
                     <td style={{ padding: '10px 12px', color: C.primary, fontWeight: 600 }}>{s.doc_number || '—'}</td>
                     <td style={{ padding: '10px 12px', color: C.text }}>{s.supplier}</td>
                     <td style={{ padding: '10px 12px' }}><Tag color={c} sm>{s.fuel}</Tag></td>
-                    <td style={{ padding: '10px 12px', color: C.text2 }}>{fk(s.liters_doc)} л</td>
-                    <td style={{ padding: '10px 12px', color: C.muted }}>{s.price?.toFixed(2)} сом</td>
-                    <td style={{ padding: '10px 12px', color: C.text, fontWeight: 600 }}>{fk(s.total)} сом</td>
-                    <td style={{ padding: '10px 12px', color: C.muted, fontSize: '11px' }}>
-                      {s.density ? s.density.toFixed(3) : '—'} / {s.temperature ? s.temperature + '°' : '—'}
-                    </td>
-                    <td style={{ padding: '10px 12px', color: C.muted, fontSize: '11px' }}>
-                      {s.level_before_cm}→{s.level_after_cm} см
-                    </td>
+                    <td style={{ padding: '10px 12px', color: C.text2, fontWeight: 600 }}>{fk(s.liters_doc)} л</td>
+                    <td style={{ padding: '10px 12px', color: C.text, fontWeight: 600 }}>{fk(s.liters_actual)} л</td>
                     <td style={{ padding: '10px 12px' }}>
-                      {s.liters_actual > 0 && (
-                        <span style={{ fontSize: '11px', fontWeight: 600, color: diffOk ? C.green : C.red }}>
-                          {diff >= 0 ? '+' : ''}{diff.toFixed(0)} л ({diffPct}%)
-                        </span>
-                      )}
+                      <span style={{ fontSize: '11px', fontWeight: 600, color: diffOk ? C.green : C.red }}>
+                        {diff >= 0 ? '+' : ''}{fk(diff)} л ({diffPct}%)
+                      </span>
+                    </td>
+                    <td style={{ padding: '10px 12px', color: C.muted }}>
+                      {s.density ? Number(s.density).toFixed(3) : '—'} / {s.temperature ? s.temperature + '°' : '—'}
+                    </td>
+                    <td style={{ padding: '10px 12px', color: C.muted, fontSize: '11px' }}>
+                      {s.level_before_cm}→{s.level_after_cm} см · {s.tank}м³
                     </td>
                     <td style={{ padding: '10px 12px', textAlign: 'right' }}>
-                      <button onClick={() => deleteSupply(s.id)}
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.muted, fontSize: '12px', padding: '4px' }}
-                        title="Удалить">🗑</button>
+                      <button onClick={() => handleDelete(s.id)}
+                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.muted, fontSize: '13px', padding: '4px' }}>🗑</button>
                     </td>
                   </tr>
                 )
               })}
             </tbody>
-          </table>
+          </table></div>
         </Card>
       </div>
 
       {/* Модалка */}
       {modal && (
         <Modal title={editId ? 'Редактировать поступление' : 'Новое поступление топлива'} onClose={() => setModal(false)} size="lg">
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+          <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
             <Field label="Дата" required>
               <Input value={f.date} onChange={v => setField('date', v)} type="date" />
             </Field>
@@ -3378,12 +3377,13 @@ function PageFuelSupply() {
             </Field>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+          <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
             <Field label="Вид топлива" required>
               <Select value={f.fuel} onChange={v => setField('fuel', v)} options={[
-                { value: 'АИ-92', label: '🔵 АИ-92' },
-                { value: 'АИ-95', label: '🟢 АИ-95' },
-                { value: 'ДТ',    label: '🟠 ДТ' },
+                ...fuelKinds.map((fuel, idx) => ({
+                  value: fuel,
+                  label: `${['🔵','🟢','🟠'][idx] || '⛽'} ${fuel}`,
+                })),
               ]} />
             </Field>
             <Field label="№ Накладной (ТТН)">
@@ -3391,21 +3391,18 @@ function PageFuelSupply() {
             </Field>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '14px' }}>
+          <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
             <Field label="Литров (по накладной)" required>
               <Input value={f.liters_doc} onChange={v => setField('liters_doc', v)} placeholder="0" type="number" suffix="л" />
             </Field>
-            <Field label="Цена за литр" required>
-              <Input value={f.price} onChange={v => setField('price', v)} placeholder="0.00" type="number" suffix="сом" />
-            </Field>
             <Field label="Итого">
               <div style={{ background: C.input, border: `1px solid ${C.border}`, borderRadius: '7px', padding: '9px 12px', fontSize: '14px', fontWeight: 700, color: C.primary }}>
-                {fk(previewTotal)} сом
+                {fk(previewActual)} л
               </div>
             </Field>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+          <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
             <Field label="Плотность" hint="кг/л при 20°C">
               <Input value={f.density} onChange={v => setField('density', v)} placeholder="0.745" type="number" suffix="кг/л" />
             </Field>
@@ -3422,13 +3419,13 @@ function PageFuelSupply() {
                 style={{ background: '#fff', border: `1px solid ${C.faint}`, borderRadius: '6px', padding: '5px 24px 5px 10px', fontSize: '11px', color: C.text, outline: 'none', cursor: 'pointer', appearance: 'none',
                   backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%239ca3af' stroke-width='1.5' fill='none'/%3E%3C/svg%3E")`,
                   backgroundRepeat: 'no-repeat', backgroundPosition: 'right 6px center' }}>
-                <option value="25">Резервуар 25м³</option>
-                <option value="10">Резервуар 10м³</option>
-                <option value="8">Резервуар 8м³</option>
+                {tankConfig.map(t => (
+                  <option key={t.id} value={t.tank}>{t.name} · {t.capacity.toLocaleString('ru-RU')} л</option>
+                ))}
               </select>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '12px' }}>
+            <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '12px' }}>
               <div>
                 <label style={{ fontSize: '11px', color: C.text2, fontWeight: 500, display: 'block', marginBottom: '4px' }}>Уровень ДО слива</label>
                 <Input value={f.level_before_cm} onChange={v => setField('level_before_cm', v)} placeholder="0" type="number" suffix="см" />
@@ -3463,7 +3460,7 @@ function PageFuelSupply() {
           </div>
 
           {/* Доставка */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+          <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
             <Field label="Водитель">
               <Input value={f.driver} onChange={v => setField('driver', v)} placeholder="Иванов В.А." />
             </Field>
@@ -3490,7 +3487,7 @@ function PageFuelSupply() {
             </label>
           </Field>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '8px', marginTop: '8px' }}>
+          <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '8px', marginTop: '8px' }}>
             <Btn outlined onClick={() => setModal(false)}>Отмена</Btn>
             <Btn onClick={handleSave}>{editId ? 'Сохранить изменения' : '+ Добавить поступление'}</Btn>
           </div>
@@ -3504,64 +3501,113 @@ function PageFuelSupply() {
    РЕЗЕРВУАРЫ
 ════════════════════════════════════════════════ */
 function PageTanks() {
-  // Текущие уровни (потом из БД)
-  const [tanks, setTanks] = useState([
-    { id: 1, name: 'Резервуар №1', fuel: 'АИ-92', tank: '25', capacity: 25833, color: C.primary, level_cm: 96, last_check: '2026-05-08 09:30', last_supply: '2026-05-05' },
-    { id: 2, name: 'Резервуар №2', fuel: 'АИ-95', tank: '10', capacity: 10634, color: C.green, level_cm: 105, last_check: '2026-05-08 09:30', last_supply: '2026-05-03' },
-    { id: 3, name: 'Резервуар №3', fuel: 'ДТ',    tank: '8',  capacity: 8280,  color: C.amber, level_cm: 67, last_check: '2026-05-08 09:30', last_supply: '2026-04-28' },
-  ])
-
+  const { user } = useAuth()
+  const [tanks, setTanks] = useState(DEFAULT_TANKS.map((t, idx) => ({
+    ...t, id: idx + 1, level_cm: 0, liters: 0, pct: 0, last_check: null,
+  })))
+  const [supplies, setSupplies] = useState([])
+  const [loading, setLoading] = useState(true)
   const [measureModal, setMeasureModal] = useState(null)
   const [measureCm, setMeasureCm] = useState('')
+  const [toast, setToast] = useState('')
+
+  function showToast(m) { setToast(m); setTimeout(() => setToast(''), 2500) }
+
+  useEffect(() => { init() }, [])
+
+  async function init() {
+    setLoading(true)
+    try {
+      const [settings, allMeasurements, allSupplies] = await Promise.all([
+        API.getSettings(),
+        API.getTankMeasurements({}),
+        API.getFuelSupplies({}),
+      ])
+      const config = buildTankConfig(settings)
+      const tanksData = config.map((cfg, idx) => {
+        const tid = idx + 1
+        const lastM = allMeasurements.find(m => m.tank_id === tid)
+        const cm = lastM?.level_cm || 0
+        const liters = cmToLiters(cm, cfg.tank)
+        const pct = cfg.capacity > 0 ? (liters / cfg.capacity) * 100 : 0
+        return {
+          ...cfg, id: tid, level_cm: cm, liters, pct,
+          last_check: lastM?.created_at ? new Date(lastM.created_at).toLocaleString('ru') : null,
+        }
+      })
+      setTanks(tanksData)
+      setSupplies(allSupplies)
+    } catch (e) {
+      console.error(e)
+    }
+    setLoading(false)
+  }
 
   function openMeasure(tank) {
     setMeasureModal(tank)
-    setMeasureCm(String(tank.level_cm))
+    setMeasureCm(String(tank.level_cm || ''))
   }
 
-  function saveMeasure() {
+  async function saveMeasure() {
     if (!measureCm) return
     const cm = parseFloat(measureCm)
-    setTanks(p => p.map(t => t.id === measureModal.id
-      ? { ...t, level_cm: cm, last_check: new Date().toLocaleString('ru') }
-      : t
-    ))
+    const liters = cmToLiters(cm, measureModal.tank)
+    await API.addTankMeasurement({
+      tank_id: measureModal.id,
+      level_cm: cm,
+      liters,
+      measured_by: user?.name || user?.email,
+    })
+    const now = new Date().toLocaleString('ru')
+    setTanks(p => p.map(t => {
+      if (t.id !== measureModal.id) return t
+      const pct = t.capacity > 0 ? (liters / t.capacity) * 100 : 0
+      return { ...t, level_cm: cm, liters, pct, last_check: now }
+    }))
     setMeasureModal(null)
+    showToast('📏 Замер сохранён')
   }
 
-  // Расчёт литров на основе текущего см
-  const tanksWithLiters = tanks.map(t => {
-    const liters = cmToLiters(t.level_cm, t.tank)
-    const pct = (liters / t.capacity) * 100
-    return { ...t, liters, pct }
-  })
+  // Расхождения поставок по топливу: по накладной vs фактически
+  const supplyByFuel = supplies.reduce((acc, s) => {
+    if (!acc[s.fuel]) acc[s.fuel] = { doc: 0, actual: 0, count: 0 }
+    acc[s.fuel].doc    += parseFloat(s.liters_doc    || 0)
+    acc[s.fuel].actual += parseFloat(s.liters_actual || 0)
+    acc[s.fuel].count  += 1
+    return acc
+  }, {})
 
-  const totalLiters = tanksWithLiters.reduce((a,t) => a + t.liters, 0)
-  const totalCapacity = tanksWithLiters.reduce((a,t) => a + t.capacity, 0)
-  const totalPct = (totalLiters / totalCapacity * 100).toFixed(1)
+  const totalLiters = tanks.reduce((a,t) => a + t.liters, 0)
+  const totalCapacity = tanks.reduce((a,t) => a + t.capacity, 0)
+  const totalPct = totalCapacity > 0 ? (totalLiters / totalCapacity * 100).toFixed(1) : '0.0'
 
   return (
     <div>
+      {toast && (
+        <div style={{ background: C.green + '15', borderBottom: `1px solid ${C.green}40`, padding: '10px 24px', fontSize: '12px', color: C.green, fontWeight: 600 }}>{toast}</div>
+      )}
       <PageHeader
         title="Резервуары"
-        subtitle={`3 резервуара · Заполнено ${fk(totalLiters)} / ${fk(totalCapacity)} л · ${totalPct}%`}
+        subtitle={`${tanks.length} резервуара · Заполнено ${fk(totalLiters)} / ${fk(totalCapacity)} л · ${totalPct}%`}
         actions={
-          <Btn sm outlined>↻ Обновить</Btn>
+          <Btn sm outlined onClick={init}>↻ Обновить</Btn>
         }
       />
 
       <div style={{ padding: '20px 24px' }}>
         {/* KPI */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px', marginBottom: '24px' }}>
+        <div className="g4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px', marginBottom: '24px' }}>
           <Stat label="Всего на складе"  value={fk(totalLiters)+' л'}  unit="фактических литров" color={C.primary} icon="⛽" />
           <Stat label="Вместимость"      value={fk(totalCapacity)+' л'} unit="максимум всего"     color={C.blue} icon="⊖" />
           <Stat label="Заполнение"        value={totalPct + '%'}        unit="общее"             color={parseFloat(totalPct) > 70 ? C.green : parseFloat(totalPct) > 30 ? C.amber : C.red} icon="📊" />
           <Stat label="Свободно"          value={fk(totalCapacity - totalLiters)+' л'} unit="можно залить" color={C.purple} icon="↓" />
         </div>
 
+        {loading && <div style={{ textAlign: 'center', padding: '30px', color: C.muted }}>Загрузка...</div>}
+
         {/* Резервуары - визуализация */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '16px', marginBottom: '24px' }}>
-          {tanksWithLiters.map(t => {
+        <div className="g3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '16px', marginBottom: '24px' }}>
+          {tanks.map(t => {
             const status = t.pct > 70 ? 'high' : t.pct > 30 ? 'medium' : 'low'
             const statusColor = status === 'high' ? C.green : status === 'medium' ? C.amber : C.red
             const statusLabel = status === 'high' ? 'Достаточно' : status === 'medium' ? 'Средний уровень' : 'Низкий уровень'
@@ -3652,6 +3698,58 @@ function PageTanks() {
         </div>
 
         {/* Информация о градуировке */}
+        {/* Расхождения: факт vs накладные по поставкам */}
+        <Card p="0">
+          <div style={{ padding: '16px 18px', borderBottom: `1px solid ${C.divider}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div>
+              <div style={{ fontSize: '14px', fontWeight: 700, color: C.text }}>Расхождения по поставкам</div>
+              <div style={{ fontSize: '11px', color: C.muted, marginTop: '2px' }}>Сравнение накладных и фактических замеров при сливе</div>
+            </div>
+            <Tag color={C.amber} sm>⚖️ По топливу</Tag>
+          </div>
+          <div className="tbl-wrap"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+            <thead>
+              <tr style={{ background: '#fafbfc' }}>
+                {['Топливо','Поставок','По накладной','Фактически при сливе','Расхождение','Текущий остаток (замер)'].map(h => (
+                  <th key={h} style={{ textAlign: 'left', padding: '10px 14px', fontSize: '10px', color: C.muted, fontWeight: 500, letterSpacing: '.3px', textTransform: 'uppercase', borderBottom: `1px solid ${C.border}` }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {tanks.map(t => {
+                const sf = supplyByFuel[t.fuel] || { doc: 0, actual: 0, count: 0 }
+                const diff = sf.actual - sf.doc
+                const diffPct = sf.doc > 0 ? (diff / sf.doc * 100).toFixed(1) : '0.0'
+                const diffOk = Math.abs(parseFloat(diffPct)) < 1
+                return (
+                  <tr key={t.id} style={{ borderBottom: `1px solid ${C.divider}` }}>
+                    <td style={{ padding: '12px 14px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: t.color }} />
+                        <span style={{ fontWeight: 600, color: C.text }}>{t.fuel}</span>
+                      </div>
+                    </td>
+                    <td style={{ padding: '12px 14px', color: C.text2 }}>{sf.count}</td>
+                    <td style={{ padding: '12px 14px', color: C.text2 }}>{fk(sf.doc)} л</td>
+                    <td style={{ padding: '12px 14px', color: C.text, fontWeight: 600 }}>{fk(sf.actual)} л</td>
+                    <td style={{ padding: '12px 14px' }}>
+                      <span style={{ fontSize: '12px', fontWeight: 700, color: diffOk ? C.green : C.red }}>
+                        {diff >= 0 ? '+' : ''}{fk(diff)} л ({diffPct}%)
+                      </span>
+                    </td>
+                    <td style={{ padding: '12px 14px' }}>
+                      <div style={{ fontWeight: 700, color: t.color }}>{fk(t.liters)} л</div>
+                      <div style={{ fontSize: '11px', color: C.muted }}>{t.level_cm} см · {t.last_check ? t.last_check : 'нет замера'}</div>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table></div>
+        </Card>
+
+        <div style={{ height: '14px' }} />
+
         <Card>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
             <div style={{ fontSize: '24px', flexShrink: 0 }}>ℹ️</div>
@@ -3693,7 +3791,7 @@ function PageTanks() {
             </div>
           )}
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+          <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
             <Btn outlined onClick={() => setMeasureModal(null)}>Отмена</Btn>
             <Btn onClick={saveMeasure}>Сохранить замер</Btn>
           </div>
@@ -3707,23 +3805,17 @@ function PageTanks() {
    КОНТРАГЕНТЫ
 ════════════════════════════════════════════════ */
 function PageCounterparties() {
-  const [items, setItems] = useState([
-    { id: 1, type: 'supplier', name: 'Газпром нефть',  contact: 'Иванов В.А.', phone: '+996 555 100 200', email: 'gazprom@mail.kg', address: 'г. Бишкек, пр. Манаса 12', balance: -2451890, note: 'Основной поставщик АИ-92' },
-    { id: 2, type: 'supplier', name: 'Роснефть',       contact: 'Петров С.М.', phone: '+996 555 200 300', email: 'rosneft@mail.kg', address: 'г. Бишкек', balance: -315900, note: 'Поставщик АИ-95' },
-    { id: 3, type: 'supplier', name: 'Лукойл',          contact: 'Сидоров А.К.', phone: '+996 555 300 400', email: '', address: '', balance: 0, note: '' },
-    { id: 4, type: 'supplier', name: 'Транс Ош',        contact: 'Алиев Б.', phone: '+996 555 400 500', email: '', address: 'г. Ош', balance: -121280, note: 'Транспортные услуги' },
-    { id: 5, type: 'supplier', name: 'Клининг плюс',    contact: '', phone: '+996 555 500 600', email: '', address: '', balance: -8500, note: 'Уборка территории' },
-    { id: 6, type: 'employee', name: 'Мамасалиева А.К.', contact: 'Кассир', phone: '+996 700 111 222', email: '', address: '', balance: -25000, note: 'Кассир смены' },
-    { id: 7, type: 'employee', name: 'Камалова Э.Б.',    contact: 'Кассир', phone: '+996 700 333 444', email: '', address: '', balance: 0, note: '' },
-    { id: 8, type: 'employee', name: 'Ибраимов Т.С.',    contact: 'Администратор', phone: '+996 700 555 666', email: '', address: '', balance: 0, note: '' },
-    { id: 9, type: 'client',   name: 'Логист-КГ ОсОО',   contact: 'Бакиев Н.', phone: '+996 312 700 800', email: 'logist@kg.kg', address: '', balance: 145000, note: 'Корпоративный клиент' },
-  ])
-
+  const { user } = useAuth()
+  const [items, setItems] = useState([])
+  const [loading, setLoading] = useState(true)
   const [modal, setModal] = useState(false)
   const [editId, setEditId] = useState(null)
   const [filterType, setFilterType] = useState('all')
   const [search, setSearch] = useState('')
   const [f, setF] = useState({})
+  const [toast, setToast] = useState('')
+
+  function showToast(m) { setToast(m); setTimeout(() => setToast(''), 2500) }
 
   const TYPES = {
     supplier: { label: 'Поставщик', color: C.amber, icon: '🚚' },
@@ -3731,9 +3823,20 @@ function PageCounterparties() {
     employee: { label: 'Сотрудник',  color: C.blue,  icon: '👷' },
   }
 
+  useEffect(() => { load() }, [])
+
+  async function load() {
+    setLoading(true)
+    try {
+      const data = await API.getCounterparties()
+      setItems(data)
+    } catch (e) { console.error(e) }
+    setLoading(false)
+  }
+
   function openAdd() {
     setEditId(null)
-    setF({ type: 'supplier', name: '', contact: '', phone: '', email: '', address: '', note: '' })
+    setF({ type: 'supplier', name: '', contact: '', phone: '', email: '', address: '', note: '', balance: 0, active: true })
     setModal(true)
   }
 
@@ -3745,19 +3848,30 @@ function PageCounterparties() {
 
   function setField(k, v) { setF(p => ({ ...p, [k]: v })) }
 
-  function handleSave() {
+  async function handleSave() {
     if (!f.name) return alert('Укажите название')
-    if (editId) {
-      setItems(p => p.map(i => i.id === editId ? { ...i, ...f } : i))
-    } else {
-      setItems(p => [{ id: Date.now(), balance: 0, ...f }, ...p])
-    }
-    setModal(false)
+    try {
+      if (editId) {
+        const { id, created_at, ...rest } = f
+        const updated = await API.updateCounterparty(editId, rest)
+        setItems(p => p.map(i => i.id === editId ? updated : i))
+        showToast('Контрагент обновлён')
+      } else {
+        const added = await API.addCounterparty({ ...f, balance: parseFloat(f.balance) || 0, active: true })
+        setItems(p => [added, ...p])
+        showToast('Контрагент добавлен')
+      }
+      setModal(false)
+    } catch (e) { console.error(e); alert('Ошибка сохранения') }
   }
 
-  function deleteItem(id) {
+  async function deleteItem(id) {
     if (!confirm('Удалить контрагента?')) return
-    setItems(p => p.filter(i => i.id !== id))
+    try {
+      await API.deleteCounterparty(id)
+      setItems(p => p.filter(i => i.id !== id))
+      showToast('Удалено')
+    } catch (e) { console.error(e) }
   }
 
   const filtered = items.filter(i => {
@@ -3781,6 +3895,9 @@ function PageCounterparties() {
 
   return (
     <div>
+      {toast && (
+        <div style={{ background: C.green + '15', borderBottom: `1px solid ${C.green}40`, padding: '10px 24px', fontSize: '12px', color: C.green, fontWeight: 600 }}>{toast}</div>
+      )}
       <PageHeader
         title="Контрагенты"
         subtitle={`Всего ${stats.total} · Поставщиков ${stats.suppliers} · Клиентов ${stats.clients} · Сотрудников ${stats.employees}`}
@@ -3788,7 +3905,8 @@ function PageCounterparties() {
       />
 
       <div style={{ padding: '20px 24px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px', marginBottom: '20px' }}>
+        {loading && <div style={{ textAlign: 'center', padding: '30px', color: C.muted }}>Загрузка...</div>}
+        <div className="g4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px', marginBottom: '20px' }}>
           <Stat label="Всего контрагентов" value={stats.total} unit="в базе" color={C.primary} icon="◯" />
           <Stat label="Кредиторская"        value={fk(stats.debt)+' сом'} unit="мы должны" color={C.red} icon="↓" />
           <Stat label="Дебиторская"         value={fk(stats.credit)+' сом'} unit="нам должны" color={C.green} icon="↑" />
@@ -3819,7 +3937,7 @@ function PageCounterparties() {
         <div style={{ height: '14px' }} />
 
         <Card p="0">
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+          <div className="tbl-wrap"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
             <thead>
               <tr style={{ background: '#fafbfc' }}>
                 {['','Название','Контакт','Телефон','Email','Баланс',''].map(h => (
@@ -3858,14 +3976,16 @@ function PageCounterparties() {
                       ) : <span style={{ color: C.muted }}>—</span>}
                     </td>
                     <td style={{ padding: '12px 14px', textAlign: 'right' }}>
-                      <button onClick={e => { e.stopPropagation(); deleteItem(i.id) }}
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.muted, fontSize: '13px', padding: '4px' }}>🗑</button>
+                      {user?.role === 'owner' && (
+                        <button onClick={e => { e.stopPropagation(); deleteItem(i.id) }}
+                          style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.muted, fontSize: '13px', padding: '4px' }}>🗑</button>
+                      )}
                     </td>
                   </tr>
                 )
               })}
             </tbody>
-          </table>
+          </table></div>
         </Card>
       </div>
 
@@ -3881,7 +4001,7 @@ function PageCounterparties() {
           <Field label="Название / ФИО" required>
             <Input value={f.name} onChange={v => setField('name', v)} placeholder={f.type === 'employee' ? 'Иванов И.И.' : 'ОсОО "Название"'} />
           </Field>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+          <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
             <Field label={f.type === 'employee' ? 'Должность' : 'Контактное лицо'}>
               <Input value={f.contact} onChange={v => setField('contact', v)} placeholder="" />
             </Field>
@@ -3892,13 +4012,18 @@ function PageCounterparties() {
           <Field label="Email">
             <Input value={f.email} onChange={v => setField('email', v)} placeholder="email@example.com" type="email" />
           </Field>
-          <Field label="Адрес">
-            <Input value={f.address} onChange={v => setField('address', v)} placeholder="г. Ош, ..." />
-          </Field>
+          <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+            <Field label="Адрес">
+              <Input value={f.address} onChange={v => setField('address', v)} placeholder="г. Ош, ..." />
+            </Field>
+            <Field label="Баланс (сом)" hint="+ нам должны, − мы должны">
+              <Input value={String(f.balance ?? 0)} onChange={v => setField('balance', v)} type="number" placeholder="0" />
+            </Field>
+          </div>
           <Field label="Заметка">
             <Input value={f.note} onChange={v => setField('note', v)} placeholder="Дополнительная информация..." />
           </Field>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '8px' }}>
+          <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '8px' }}>
             <Btn outlined onClick={() => setModal(false)}>Отмена</Btn>
             <Btn onClick={handleSave}>{editId ? 'Сохранить' : 'Добавить'}</Btn>
           </div>
@@ -3917,9 +4042,9 @@ function PageHandbook() {
     income: [...INC_CATS.map((c, i) => ({ id: i+1, ...c, active: true }))],
     expense: [...EXP_CATS.map((c, i) => ({ id: i+1, ...c, active: true }))],
     fuel: [
-      { id: 1, name: 'АИ-92', color: C.primary, price: 77.9, active: true },
-      { id: 2, name: 'АИ-95', color: C.green,    price: 80.9, active: true },
-      { id: 3, name: 'ДТ',     color: C.amber,    price: 86.9, active: true },
+      { id: 1, name: 'АИ-92', color: C.primary, active: true },
+      { id: 2, name: 'АИ-95', color: C.green,    active: true },
+      { id: 3, name: 'ДТ',     color: C.amber,    active: true },
     ],
   })
   const [modal, setModal] = useState(false)
@@ -3936,13 +4061,13 @@ function PageHandbook() {
 
   function openAdd() {
     setEditId(null)
-    setF({ name: '', color: COLORS[0], price: '', active: true })
+    setF({ name: '', color: COLORS[0], active: true })
     setModal(true)
   }
 
   function openEdit(item) {
     setEditId(item.id)
-    setF({ ...item, price: String(item.price || '') })
+    setF({ ...item })
     setModal(true)
   }
 
@@ -3950,7 +4075,7 @@ function PageHandbook() {
 
   function handleSave() {
     if (!f.name) return alert('Укажите название')
-    const item = { ...f, price: parseFloat(f.price) || 0 }
+    const item = { ...f }
     setItems(prev => ({
       ...prev,
       [tab]: editId
@@ -4015,11 +4140,8 @@ function PageHandbook() {
           {list.map(i => (
             <div key={i.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: `1px solid ${C.divider}` }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                <div style={{ width: '5px', height: '32px', background: i.active ? i.color : C.faint, borderRadius: '3px' }} />
-                <Tag color={i.active ? i.color : C.muted}>{i.name}</Tag>
-                {tab === 'fuel' && i.price > 0 && (
-                  <span style={{ fontSize: '12px', color: C.muted }}>· {i.price.toFixed(2)} сом/л</span>
-                )}
+              <div style={{ width: '5px', height: '32px', background: i.active ? i.color : C.faint, borderRadius: '3px' }} />
+              <Tag color={i.active ? i.color : C.muted}>{i.name}</Tag>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span style={{ fontSize: '11px', fontWeight: 500, color: i.active ? C.green : C.muted }}>
@@ -4039,11 +4161,6 @@ function PageHandbook() {
           <Field label="Название" required>
             <Input value={f.name} onChange={v => setField('name', v)} placeholder={tab === 'fuel' ? 'АИ-100' : 'Название категории'} />
           </Field>
-          {tab === 'fuel' && (
-            <Field label="Цена за литр" hint="Текущая цена для дашборда">
-              <Input value={f.price} onChange={v => setField('price', v)} placeholder="0.00" type="number" suffix="сом" />
-            </Field>
-          )}
           <Field label="Цвет">
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               {COLORS.map(c => (
@@ -4061,7 +4178,7 @@ function PageHandbook() {
               <Tag color={f.color}>{f.name}</Tag>
             </div>
           )}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '8px' }}>
+          <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '8px' }}>
             <Btn outlined onClick={() => setModal(false)}>Отмена</Btn>
             <Btn onClick={handleSave}>{editId ? 'Сохранить' : 'Добавить'}</Btn>
           </div>
@@ -4135,7 +4252,7 @@ function PageUsers() {
       />
 
       <div style={{ padding: '20px 24px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px', marginBottom: '20px' }}>
+        <div className="g4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px', marginBottom: '20px' }}>
           <Stat label="Всего"          value={users.length} unit="пользователей" color={C.primary} icon="◇" />
           <Stat label="Владельцы"      value={users.filter(u => u.role === 'owner').length} unit="полный доступ" color={C.purple} icon="👑" />
           <Stat label="Администраторы"  value={users.filter(u => u.role === 'admin').length} unit="управление" color={C.blue} icon="⚙" />
@@ -4143,7 +4260,7 @@ function PageUsers() {
         </div>
 
         <Card p="0">
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+          <div className="tbl-wrap"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
             <thead>
               <tr style={{ background: '#fafbfc' }}>
                 {['','Имя','Email','Телефон','Роль','Последний вход','Статус',''].map(h => (
@@ -4180,7 +4297,7 @@ function PageUsers() {
                 )
               })}
             </tbody>
-          </table>
+          </table></div>
         </Card>
       </div>
 
@@ -4189,7 +4306,7 @@ function PageUsers() {
           <Field label="Имя и фамилия" required>
             <Input value={f.name} onChange={v => setField('name', v)} placeholder="Иванов И.И." />
           </Field>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+          <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
             <Field label="Email" required>
               <Input value={f.email} onChange={v => setField('email', v)} placeholder="email@pitstop.kg" type="email" />
             </Field>
@@ -4215,7 +4332,7 @@ function PageUsers() {
               </label>
             </Field>
           )}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '8px' }}>
+          <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '8px' }}>
             <Btn outlined onClick={() => setModal(false)}>Отмена</Btn>
             <Btn onClick={handleSave}>{editId ? 'Сохранить' : 'Создать пользователя'}</Btn>
           </div>
@@ -4230,13 +4347,47 @@ function PageUsers() {
 ════════════════════════════════════════════════ */
 function PageSettings() {
   const [salaryRate, setSalaryRate] = useState('0.5')
-  const [prices, setPrices] = useState({ '92': '77.9', '95': '80.9', 'dt': '86.9' })
+  const [tankRows, setTankRows] = useState(buildTankConfig({}))
   const [notifs, setNotifs] = useState({ shifts: true, low_fuel: true, daily_report: false })
   const [saved, setSaved] = useState(false)
 
-  function save() {
+  useEffect(() => {
+    let alive = true
+    ;(async () => {
+      try {
+        const settings = await API.getSettings()
+        if (!alive) return
+        setSalaryRate(String(settings.salary_rate || '0.5'))
+        setTankRows(buildTankConfig(settings))
+      } catch (e) {
+        console.error(e)
+      }
+    })()
+    return () => { alive = false }
+  }, [])
+
+  async function saveSalary() {
+    await API.setSetting('salary_rate', salaryRate)
     setSaved(true)
     setTimeout(() => setSaved(false), 2000)
+  }
+
+  async function saveTanks() {
+    await Promise.all(tankRows.map((tank, idx) => {
+      const n = idx + 1
+      return Promise.all([
+        API.setSetting(`tank_${n}_name`, tank.name),
+        API.setSetting(`tank_${n}_fuel`, tank.fuel),
+        API.setSetting(`tank_${n}_size`, tank.tank),
+        API.setSetting(`tank_${n}_capacity`, String(tank.capacity || '')),
+      ])
+    }))
+    setSaved(true)
+    setTimeout(() => setSaved(false), 2000)
+  }
+
+  function setTankField(index, key, value) {
+    setTankRows(prev => prev.map((tank, idx) => idx === index ? { ...tank, [key]: value } : tank))
   }
 
   return (
@@ -4255,30 +4406,43 @@ function PageSettings() {
           <Field label="Ставка за литр" hint={`При продаже 1000 л зарплата = ${fk(parseFloat(salaryRate || 0) * 1000)} сом`}>
             <Input value={salaryRate} onChange={setSalaryRate} type="number" suffix="сом/л" />
           </Field>
-          <Btn onClick={save}>{saved ? '✓ Сохранено' : 'Сохранить'}</Btn>
+          <Btn onClick={saveSalary}>{saved ? '✓ Сохранено' : 'Сохранить'}</Btn>
         </Card>
 
         <div style={{ height: '14px' }} />
 
-        {/* Цены топлива */}
+        {/* Резервуары */}
         <Card>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '4px' }}>
             <span style={{ fontSize: '18px' }}>⛽</span>
-            <div style={{ fontSize: '15px', fontWeight: 600, color: C.text }}>Цены на топливо</div>
+            <div style={{ fontSize: '15px', fontWeight: 600, color: C.text }}>Резервуары</div>
           </div>
-          <div style={{ fontSize: '12px', color: C.muted, marginBottom: '16px' }}>Текущие розничные цены (отображаются в дашборде)</div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '14px' }}>
-            <Field label="АИ-92">
-              <Input value={prices['92']} onChange={v => setPrices(p => ({ ...p, '92': v }))} type="number" suffix="сом/л" />
-            </Field>
-            <Field label="АИ-95">
-              <Input value={prices['95']} onChange={v => setPrices(p => ({ ...p, '95': v }))} type="number" suffix="сом/л" />
-            </Field>
-            <Field label="ДТ">
-              <Input value={prices['dt']} onChange={v => setPrices(p => ({ ...p, 'dt': v }))} type="number" suffix="сом/л" />
-            </Field>
+          <div style={{ fontSize: '12px', color: C.muted, marginBottom: '16px' }}>Имя, привязка к виду топлива, тип резервуара и емкость</div>
+          <div style={{ display: 'grid', gap: '14px' }}>
+            {tankRows.map((tank, idx) => (
+              <div key={tank.id} style={{ border: `1px solid ${C.divider}`, borderRadius: '8px', padding: '14px', background: '#fff' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr 0.7fr 0.9fr', gap: '12px' }}>
+                  <Field label={`Резервуар ${idx + 1} · Название`}>
+                    <Input value={tank.name} onChange={v => setTankField(idx, 'name', v)} placeholder="Резервуар №1" />
+                  </Field>
+                  <Field label="Топливо">
+                    <Input value={tank.fuel} onChange={v => setTankField(idx, 'fuel', v)} placeholder="АИ-92" />
+                  </Field>
+                  <Field label="Тип">
+                    <Select value={tank.tank} onChange={v => setTankField(idx, 'tank', v)} options={[
+                      { value: '25', label: '25 м³' },
+                      { value: '10', label: '10 м³' },
+                      { value: '8', label: '8 м³' },
+                    ]} />
+                  </Field>
+                  <Field label="Емкость, л">
+                    <Input value={tank.capacity} onChange={v => setTankField(idx, 'capacity', v)} type="number" />
+                  </Field>
+                </div>
+              </div>
+            ))}
           </div>
-          <Btn onClick={save}>{saved ? '✓ Сохранено' : 'Обновить цены'}</Btn>
+          <Btn onClick={saveTanks}>{saved ? '✓ Сохранено' : 'Сохранить резервуары'}</Btn>
         </Card>
 
         <div style={{ height: '14px' }} />
@@ -4339,7 +4503,7 @@ function PageSettings() {
               { value: 'Asia/Bishkek', label: '🌏 Asia/Bishkek (UTC+6)' },
             ]} />
           </Field>
-          <Btn onClick={save}>{saved ? '✓ Сохранено' : 'Сохранить'}</Btn>
+          <Btn onClick={saveSalary}>{saved ? '✓ Сохранено' : 'Сохранить'}</Btn>
         </Card>
       </div>
     </div>
@@ -4358,7 +4522,7 @@ function PageAccounts() {
         actions={<Btn sm>+ Новый счёт</Btn>}
       />
       <div style={{ padding: '20px 24px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: '14px', marginBottom: '20px' }}>
+        <div className="g2" style={{ display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: '14px', marginBottom: '20px' }}>
           {ACCOUNTS.map(a => (
             <Card key={a.id}>
               <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
@@ -4437,7 +4601,7 @@ function PageReportPL() {
         }
       />
       <div style={{ padding: '20px 24px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px', marginBottom: '20px' }}>
+        <div className="g4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px', marginBottom: '20px' }}>
           <Stat label="Выручка"          value={fk(pl.rev)+' сом'}  unit="за период" color={C.primary} icon="💰" />
           <Stat label="Валовая прибыль"  value={fk(pl.gross)+' сом'} unit={`${grossMargin}% маржа`} color={C.green} icon="📈" />
           <Stat label="Чистая прибыль"   value={fk(pl.net)+' сом'}   unit={`${netMargin}% маржа`} color={C.green} icon="✓" />
@@ -4467,7 +4631,6 @@ function PageReportPL() {
           ].map((r, i) => (
             <div key={i} style={{
               display: 'flex', justifyContent: 'space-between',
-              padding: r.header ? '14px 0 6px' : '8px 0',
               borderBottom: r.sep ? `1px solid ${C.text}` : (!r.header && !r.highlight) ? `1px solid ${C.divider}` : 'none',
               background: r.highlight ? (r.val >= 0 ? C.green + '10' : C.red + '10') : 'transparent',
               padding: r.highlight ? '12px' : (r.header ? '14px 0 6px' : '8px 0'),
@@ -4498,7 +4661,7 @@ function PageReportPL() {
 
         <div style={{ height: '14px' }} />
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+        <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
           <Card>
             <div style={{ fontSize: '13px', fontWeight: 600, color: C.text, marginBottom: '14px' }}>Ключевые метрики</div>
             {[
@@ -4566,7 +4729,7 @@ function PageReportCF() {
       />
 
       <div style={{ padding: '20px 24px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px', marginBottom: '20px' }}>
+        <div className="g4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px', marginBottom: '20px' }}>
           <Stat label="Поступления"  value={fk(totalInc)+' сом'} unit="за 6 мес." color={C.green} icon="↑" />
           <Stat label="Выплаты"       value={fk(totalExp)+' сом'} unit="за 6 мес." color={C.red}   icon="↓" />
           <Stat label="Чистый поток"  value={fk(totalInc-totalExp)+' сом'} unit="за период" color={(totalInc-totalExp)>=0?C.green:C.red} icon="🔄" />
@@ -4591,7 +4754,7 @@ function PageReportCF() {
         <div style={{ height: '14px' }} />
 
         <Card p="0">
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+          <div className="tbl-wrap"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
             <thead>
               <tr style={{ background: '#fafbfc' }}>
                 {['Месяц','Поступления','Выплаты','Чистый поток','Накопительно'].map(h => (
@@ -4625,7 +4788,7 @@ function PageReportCF() {
                 </td>
               </tr>
             </tbody>
-          </table>
+          </table></div>
         </Card>
       </div>
     </div>
@@ -4639,13 +4802,11 @@ function PageMyReport() {
   const { user } = useAuth()
   const [date, setDate] = useState(todayISO())
   const [sales, setSales] = useState([])
-  const [loading, setLoading] = useState(false)
   const SALARY_RATE = 0.5
 
   useEffect(() => { load() }, [date])
 
   async function load() {
-    setLoading(true)
     try {
       const { data } = await supabase.from('azs_selling')
         .select('TransactionDatetime,FuelName,Volume,ShopCost,BasePaymentTypeKey')
@@ -4653,7 +4814,6 @@ function PageMyReport() {
         .lte('TransactionDatetime', date + 'T23:59:59')
       setSales(data || [])
     } catch (e) { console.error(e) }
-    setLoading(false)
   }
 
   const totalRev = sales.reduce((a,s) => a + parseFloat(s.ShopCost || 0), 0)
@@ -4680,7 +4840,7 @@ function PageMyReport() {
         }
       />
       <div style={{ padding: '20px 24px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px', marginBottom: '20px' }}>
+        <div className="g4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px', marginBottom: '20px' }}>
           <Stat label="Выручка" value={fk(totalRev)+' сом'} unit="за день" color={C.primary} icon="💰" />
           <Stat label="Литров" value={totalVol.toFixed(1)+' л'} unit="продано" color={C.green} icon="⛽" />
           <Stat label="Чеков" value={sales.length} unit="транзакций" color={C.amber} icon="🧾" />
@@ -4892,7 +5052,7 @@ function PageCashierDashboard() {
             <div style={{ fontSize: '11px', color: C.muted }}>{reports.length} смен</div>
           </div>
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', minWidth: '700px' }}>
+            <div className="tbl-wrap"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', minWidth: '700px' }}>
               <thead>
                 <tr style={{ background: '#fafbfc' }}>
                   {['Дата','№','Кассир','Литров','Сдано','Недост.','ЗП','Статус',''].map(h => (
@@ -4932,7 +5092,7 @@ function PageCashierDashboard() {
                   )
                 })}
               </tbody>
-            </table>
+            </table></div>
           </div>
         </Card>
 
@@ -5024,16 +5184,15 @@ function PageShiftSubmit() {
     return () => window.removeEventListener('resize', onResize)
   }, [])
 
-  const [loading, setLoading] = useState(true)
-  const [salaryRate, setSalaryRate] = useState(0.5)
+  const [loading, setLoading]       = useState(true)
+  const [salaryRate, setSalaryRate]  = useState(0.5)
   const [allMyShifts, setAllMyShifts] = useState([])
   const [currentShift, setCurrentShift] = useState(null)
-  const [shiftSales, setShiftSales] = useState([])
+  const [shiftSales, setShiftSales]  = useState([])
   const [shiftReport, setShiftReport] = useState(null)
   const [shiftCashflow, setShiftCashflow] = useState([])
-
   const [modal, setModal] = useState(null)
-  const [f, setF] = useState({})
+  const [f, setF]         = useState({})
   const [toast, setToast] = useState('')
 
   function showToast(m) { setToast(m); setTimeout(() => setToast(''), 2500) }
@@ -5046,13 +5205,8 @@ function PageShiftSubmit() {
       setLoading(true)
       const settings = await API.getSettings()
       setSalaryRate(parseFloat(settings.salary_rate || '0.5'))
-
-      const { data: shifts } = await supabase.from('azs_shift')
-        .select('*')
-        .order('ShiftKey', { ascending: false })
-        .limit(50)
+      const { data: shifts } = await supabase.from('azs_shift').select('*').order('ShiftKey', { ascending: false }).limit(50)
       setAllMyShifts(shifts || [])
-
       if ((shifts || []).length > 0) {
         let target = (shifts || [])[0]
         for (const s of (shifts || [])) {
@@ -5061,9 +5215,7 @@ function PageShiftSubmit() {
         }
         await loadShift(target)
       }
-    } catch (e) {
-      console.error('init error:', e)
-    }
+    } catch (e) { console.error(e) }
     setLoading(false)
   }
 
@@ -5079,7 +5231,6 @@ function PageShiftSubmit() {
     setShiftCashflow(cashflow)
   }
 
-  // ── Расчёты ──
   const fuelStats = {}
   shiftSales.forEach(s => {
     const fuel = fixFuel(s.FuelName)
@@ -5091,409 +5242,359 @@ function PageShiftSubmit() {
   })
   Object.keys(fuelStats).forEach(k => {
     const a = fuelStats[k].prices
-    fuelStats[k].avgPrice = a.length ? (a.reduce((x,y) => x+y, 0) / a.length) : 0
+    fuelStats[k].avgPrice = a.length ? a.reduce((x,y)=>x+y,0)/a.length : 0
   })
-  const totalLiters = Object.values(fuelStats).reduce((a,x) => a + x.vol, 0)
+  const totalLiters  = Object.values(fuelStats).reduce((a,x) => a + x.vol, 0)
   const totalFuelRev = Object.values(fuelStats).reduce((a,x) => a + x.rev, 0)
-  const totalChecks = shiftSales.length
+  const totalChecks  = shiftSales.length
 
-  const expenses = shiftCashflow.filter(c => c.type === 'expense')
-  const incomes = shiftCashflow.filter(c => c.type === 'income')
+  const expenses      = shiftCashflow.filter(c => c.type === 'expense')
+  const incomes       = shiftCashflow.filter(c => c.type === 'income')
+  const totalIncomes  = incomes.reduce((a,e)  => a + parseFloat(e.amount), 0)
   const totalExpenses = expenses.reduce((a,e) => a + parseFloat(e.amount), 0)
-  const totalIncomes = incomes.reduce((a,e) => a + parseFloat(e.amount), 0)
-
-  const totalShortages = expenses
-    .filter(e => (e.category || '').includes('Недостача'))
-    .reduce((a, e) => a + parseFloat(e.amount), 0)
-
-  const totalRevenue = totalFuelRev + totalIncomes
-  const cashFlow = totalRevenue - totalExpenses
-
-  const grossSalary = totalLiters * salaryRate
-  const netSalary = grossSalary - totalShortages
+  const totalRevenue  = totalFuelRev + totalIncomes
+  const toSubmit      = totalRevenue - totalExpenses
+  const grossSalary   = totalLiters * salaryRate
 
   const isClosed = shiftReport?.closed === true
-  const canEdit = !isClosed
+  const canEdit  = !isClosed
 
-  // ── Действия ──
-  function openExpense() {
+  const FC = fuel => ({ 'АИ-92': C.primary, 'АИ-95': C.green, 'ДТ': C.amber }[fuel] || C.muted)
+
+  function openEntry() {
     if (!canEdit) return
-    setF({ amount: '', category: '👷 Аванс кассиру', counterparty: '', note: '' })
-    setModal('expense')
-  }
-  function openIncome() {
-    if (!canEdit) return
-    setF({ amount: '', category: '🛒 Выручка магазин', counterparty: '', note: '' })
-    setModal('income')
+    setF({ type: 'expense', amount: '', category: EXP_CATS[0]?.name || '', counterparty: '', note: '' })
+    setModal('entry')
   }
 
-  async function saveCashflow(type) {
+  async function saveEntry() {
     if (!f.amount || !currentShift) return
     await API.addCashflow({
-      date: todayISO(), time: nowTime(), type,
-      amount: parseFloat(f.amount),
-      account: 'Касса (нал)',
+      date: todayISO(), time: nowTime(), type: f.type,
+      amount: parseFloat(f.amount), account: 'Касса (нал)',
       category: f.category, counterparty: f.counterparty, note: f.note,
       shift_id: currentShift.ShiftKey, operator: currentShift.OperatorName,
       created_by: user?.email,
     })
     await loadShift(currentShift)
     setModal(null)
-    showToast(type === 'expense' ? '💸 Расход записан' : '💵 Приход записан')
+    showToast(f.type === 'expense' ? '💸 Расход записан' : '💵 Приход записан')
   }
 
   async function deleteCashflow(id) {
-    if (!canEdit) return
-    if (!confirm('Удалить запись?')) return
+    if (!canEdit || !confirm('Удалить запись?')) return
     await API.deleteCashflow(id)
     await loadShift(currentShift)
   }
 
-  function openConfirm() { setModal('confirm') }
-
   async function submitReport() {
     await API.upsertShiftReport({
       shift_id: currentShift.ShiftKey,
-      cashier: currentShift.OperatorName || user?.name,
-      date: currentShift.DatetimeShiftBegin?.slice(0,10) || todayISO(),
-      cash_handed: 0,
-      card_handed: 0,
-      noncash_handed: 0,
-      talon_handed: 0,
-      shop_revenue: totalIncomes,
-      advances: 0,
-      shortages: totalShortages,
-      liters_total: totalLiters,
-      salary_rate: salaryRate,
-      salary: netSalary,
-      note: '',
-      closed: true,
-      closed_at: new Date().toISOString(),
+      cashier:  currentShift.OperatorName || user?.name,
+      date:     currentShift.DatetimeShiftBegin?.slice(0,10) || todayISO(),
+      cash_handed: 0, card_handed: 0, noncash_handed: 0, talon_handed: 0,
+      shop_revenue: totalIncomes, advances: 0, shortages: 0,
+      liters_total: totalLiters, salary_rate: salaryRate,
+      salary: grossSalary, note: '',
+      closed: true, closed_at: new Date().toISOString(),
     })
     await loadShift(currentShift)
     setModal(null)
     showToast('✅ Отчёт сдан!')
   }
 
-  const FC = (fuel) => ({ 'АИ-92': C.primary, 'АИ-95': C.green, 'ДТ': C.amber }[fuel] || C.muted)
+  if (loading) return <div style={{ padding: '80px', textAlign: 'center', color: C.muted, fontSize: '14px' }}>Загрузка...</div>
 
-  if (loading) return <div style={{ padding: '60px', textAlign: 'center', color: C.muted }}>Загрузка...</div>
-
-  if (!currentShift) {
-    return (
-      <div>
-        <PageHeader title="📝 Сдать отчёт" subtitle="Нет смен" />
-        <div style={{ padding: '40px' }}>
-          <Card>
-            <div style={{ textAlign: 'center', padding: '40px 20px' }}>
-              <div style={{ fontSize: '48px', marginBottom: '12px', opacity: .5 }}>🤷</div>
-              <div style={{ fontSize: '14px', color: C.text, fontWeight: 600 }}>Смен не найдено</div>
-              <div style={{ fontSize: '12px', color: C.muted, marginTop: '6px' }}>Откройте смену в кассовой программе АЗС</div>
-            </div>
-          </Card>
-        </div>
+  if (!currentShift) return (
+    <div>
+      <PageHeader title="Сдать отчёт" subtitle="Нет открытых смен" />
+      <div style={{ padding: '60px 24px', textAlign: 'center' }}>
+        <div style={{ fontSize: '56px', marginBottom: '16px', opacity: .3 }}>📋</div>
+        <div style={{ fontSize: '16px', fontWeight: 600, color: C.text }}>Смен не найдено</div>
+        <div style={{ fontSize: '13px', color: C.muted, marginTop: '6px' }}>Откройте смену в кассовой программе АЗС</div>
       </div>
-    )
-  }
+    </div>
+  )
+
+  /* ── шапка смены: переключатель ── */
+  const ShiftSelector = () => (
+    <select value={currentShift?.ShiftKey || ''}
+      onChange={async e => { const s = allMyShifts.find(x => String(x.ShiftKey) === e.target.value); if (s) await loadShift(s) }}
+      style={{ background: '#fff', border: `1px solid ${C.faint}`, borderRadius: '8px', padding: '8px 32px 8px 12px', fontSize: '13px', color: C.text, outline: 'none', cursor: 'pointer', appearance: 'none', minWidth: isMobile ? '100%' : '220px',
+        backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%239ca3af' stroke-width='1.5' fill='none'/%3E%3C/svg%3E")`,
+        backgroundRepeat: 'no-repeat', backgroundPosition: 'right 10px center' }}>
+      {allMyShifts.map(s => <option key={s.ShiftKey} value={s.ShiftKey}>Смена #{s.ShiftKey} · {s.DatetimeShiftBegin?.slice(0,10)} · {s.OperatorName || '—'}</option>)}
+    </select>
+  )
 
   return (
-    <div style={{ paddingBottom: isMobile ? '80px' : 0 }}>
-      <PageHeader
-        title="📝 Сдать отчёт"
-        subtitle={`Смена #${currentShift.ShiftKey} · ${currentShift.DatetimeShiftBegin?.slice(0,10)}`}
-        actions={!isMobile && (
-          <select value={currentShift?.ShiftKey || ''}
-            onChange={async e => { const s = allMyShifts.find(x => String(x.ShiftKey) === e.target.value); if (s) await loadShift(s) }}
-            style={{ background: '#fff', border: `1px solid ${C.faint}`, borderRadius: '7px', padding: '7px 28px 7px 12px', fontSize: '13px', color: C.text, outline: 'none', cursor: 'pointer', appearance: 'none',
-              backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%239ca3af' stroke-width='1.5' fill='none'/%3E%3C/svg%3E")`,
-              backgroundRepeat: 'no-repeat', backgroundPosition: 'right 10px center', minWidth: '180px' }}>
-            {allMyShifts.map(s => <option key={s.ShiftKey} value={s.ShiftKey}>#{s.ShiftKey} · {s.DatetimeShiftBegin?.slice(0,10)} · {s.OperatorName || '—'}</option>)}
-          </select>
-        )}
-      />
+    <div style={{ paddingBottom: isMobile ? '88px' : 0, background: C.bg, minHeight: '100%' }}>
 
+      {/* ── Toast ── */}
       {toast && (
-        <div style={{ background: C.green + '15', borderBottom: `1px solid ${C.green}40`, padding: '10px 24px', fontSize: '12px', color: C.green, fontWeight: 600 }}>{toast}</div>
+        <div style={{ background: C.green, padding: '12px 24px', fontSize: '13px', color: '#fff', fontWeight: 600, letterSpacing: '.2px' }}>{toast}</div>
       )}
 
-      <div style={{ padding: isMobile ? '14px' : '20px 24px' }}>
-
-        {isMobile && (
-          <div style={{ marginBottom: '12px' }}>
-            <select value={currentShift?.ShiftKey || ''}
-              onChange={async e => { const s = allMyShifts.find(x => String(x.ShiftKey) === e.target.value); if (s) await loadShift(s) }}
-              style={{ width: '100%', background: '#fff', border: `1px solid ${C.faint}`, borderRadius: '8px', padding: '10px 32px 10px 12px', fontSize: '13px', color: C.text, outline: 'none', appearance: 'none',
-                backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%239ca3af' stroke-width='1.5' fill='none'/%3E%3C/svg%3E")`,
-                backgroundRepeat: 'no-repeat', backgroundPosition: 'right 12px center' }}>
-              {allMyShifts.map(s => <option key={s.ShiftKey} value={s.ShiftKey}>#{s.ShiftKey} · {s.OperatorName || '—'}</option>)}
-            </select>
-          </div>
-        )}
-
-        {isClosed && (
-          <div style={{ background: C.green + '10', border: `1px solid ${C.green}40`, borderRadius: '10px', padding: '14px 18px', marginBottom: '14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <div style={{ fontSize: '24px' }}>✅</div>
-              <div>
-                <div style={{ fontSize: '14px', fontWeight: 700, color: C.green }}>Отчёт сдан</div>
-                <div style={{ fontSize: '12px', color: C.muted }}>Сдан: {shiftReport.closed_at?.slice(0,16).replace('T',' ')} · Изменить может только владелец</div>
-              </div>
+      {/* ── Hero-шапка ── */}
+      <div style={{
+        background: `linear-gradient(135deg, ${C.sidebar} 0%, #1a2540 100%)`,
+        padding: isMobile ? '20px 16px 28px' : '28px 32px 36px',
+        color: '#fff',
+      }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px', marginBottom: '24px' }}>
+          <div>
+            <div style={{ fontSize: '11px', letterSpacing: '1px', textTransform: 'uppercase', color: 'rgba(255,255,255,.5)', marginBottom: '6px' }}>Сменный отчёт</div>
+            <div style={{ fontSize: isMobile ? '20px' : '24px', fontWeight: 800, letterSpacing: '-.5px' }}>
+              {currentShift.OperatorName || user?.name || 'Кассир'}
+            </div>
+            <div style={{ fontSize: '12px', color: 'rgba(255,255,255,.5)', marginTop: '4px' }}>
+              {currentShift.DatetimeShiftBegin?.slice(0,10)} · Смена #{currentShift.ShiftKey}
             </div>
           </div>
-        )}
-
-        <Card>
-          <div style={{ fontSize: '13px', fontWeight: 600, color: C.text, marginBottom: '12px' }}>⛽ Продажи топлива (автоматически)</div>
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', minWidth: '420px' }}>
-              <thead>
-                <tr style={{ background: '#fafbfc' }}>
-                  {['Топливо','Литров','Цена','Выручка'].map(h => (
-                    <th key={h} style={{ textAlign: h === 'Топливо' ? 'left' : 'right', padding: '10px 14px', fontSize: '10px', color: C.muted, fontWeight: 500, letterSpacing: '.3px', textTransform: 'uppercase', borderBottom: `1px solid ${C.divider}` }}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {Object.keys(fuelStats).length === 0 && (
-                  <tr><td colSpan={4} style={{ textAlign: 'center', padding: '20px', color: C.muted }}>Нет продаж</td></tr>
-                )}
-                {Object.entries(fuelStats).map(([fuel, t]) => (
-                  <tr key={fuel} style={{ borderBottom: `1px solid ${C.divider}` }}>
-                    <td style={{ padding: '11px 14px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: FC(fuel) }} />
-                        <span style={{ fontWeight: 600, color: FC(fuel) }}>{fuel}</span>
-                      </div>
-                    </td>
-                    <td style={{ padding: '11px 14px', textAlign: 'right', color: C.text2 }}>{t.vol.toFixed(2)} л</td>
-                    <td style={{ padding: '11px 14px', textAlign: 'right', color: C.muted }}>{t.avgPrice.toFixed(2)}</td>
-                    <td style={{ padding: '11px 14px', textAlign: 'right', color: C.text, fontWeight: 700 }}>{fk(t.rev)} сом</td>
-                  </tr>
-                ))}
-                <tr style={{ background: '#fafbfc', borderTop: `2px solid ${C.text}` }}>
-                  <td style={{ padding: '12px 14px', fontWeight: 700 }}>ИТОГО</td>
-                  <td style={{ padding: '12px 14px', textAlign: 'right', fontWeight: 700 }}>{totalLiters.toFixed(2)} л</td>
-                  <td style={{ padding: '12px 14px', textAlign: 'right', color: C.muted }}>{totalChecks} чек</td>
-                  <td style={{ padding: '12px 14px', textAlign: 'right', fontWeight: 700, color: C.green }}>{fk(totalFuelRev)} сом</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </Card>
-
-        <div style={{ height: '12px' }} />
-
-        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '12px', marginBottom: '12px' }}>
-          <Card>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-              <div>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: C.text }}>💸 Расходы из кассы</div>
-                <div style={{ fontSize: '11px', color: C.muted }}>Авансы, оплаты, недостачи</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <ShiftSelector />
+            {isClosed ? (
+              <div style={{ background: 'rgba(16,185,129,.2)', border: '1px solid rgba(16,185,129,.4)', borderRadius: '20px', padding: '6px 14px', fontSize: '12px', fontWeight: 600, color: '#6ee7b7' }}>
+                ✓ Сдан {shiftReport.closed_at?.slice(0,16).replace('T',' ')}
               </div>
-              {canEdit && <Btn sm color={C.red} onClick={openExpense}>+ Расход</Btn>}
-            </div>
-            {expenses.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '20px', color: C.muted, fontSize: '12px' }}>Расходов не было</div>
             ) : (
-              <>
-                {expenses.map(e => (
-                  <div key={e.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: `1px solid ${C.divider}` }}>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: '12px', color: C.text, fontWeight: 500 }}>{e.category}</div>
-                      <div style={{ fontSize: '10px', color: C.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {[e.counterparty, e.note].filter(Boolean).join(' · ') || e.time}
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <span style={{ fontSize: '13px', fontWeight: 700, color: C.red }}>−{fkFull(e.amount)}</span>
-                      {canEdit && <button onClick={() => deleteCashflow(e.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.muted, padding: '4px' }}>🗑</button>}
-                    </div>
-                  </div>
-                ))}
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0 0', fontSize: '13px', fontWeight: 700 }}>
-                  <span>Итого расходов:</span>
-                  <span style={{ color: C.red }}>−{fkFull(totalExpenses)} сом</span>
-                </div>
-              </>
-            )}
-          </Card>
-
-          <Card>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-              <div>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: C.text }}>💵 Приходы в кассу</div>
-                <div style={{ fontSize: '11px', color: C.muted }}>Магазин, карта, безнал, талоны</div>
+              <div style={{ background: 'rgba(245,158,11,.15)', border: '1px solid rgba(245,158,11,.3)', borderRadius: '20px', padding: '6px 14px', fontSize: '12px', fontWeight: 600, color: '#fcd34d' }}>
+                ● Открыта
               </div>
-              {canEdit && <Btn sm color={C.green} onClick={openIncome}>+ Приход</Btn>}
-            </div>
-            {incomes.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '20px', color: C.muted, fontSize: '12px' }}>Приходов не было</div>
-            ) : (
-              <>
-                {incomes.map(e => (
-                  <div key={e.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: `1px solid ${C.divider}` }}>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: '12px', color: C.text, fontWeight: 500 }}>{e.category}</div>
-                      <div style={{ fontSize: '10px', color: C.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {[e.counterparty, e.note].filter(Boolean).join(' · ') || e.time}
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <span style={{ fontSize: '13px', fontWeight: 700, color: C.green }}>+{fkFull(e.amount)}</span>
-                      {canEdit && <button onClick={() => deleteCashflow(e.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.muted, padding: '4px' }}>🗑</button>}
-                    </div>
-                  </div>
-                ))}
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0 0', fontSize: '13px', fontWeight: 700 }}>
-                  <span>Итого приходов:</span>
-                  <span style={{ color: C.green }}>+{fkFull(totalIncomes)} сом</span>
-                </div>
-              </>
             )}
-          </Card>
+          </div>
         </div>
 
-        <Card>
-          <div style={{ fontSize: '13px', fontWeight: 600, color: C.text, marginBottom: '14px' }}>📐 Сверка по смене</div>
-          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '14px' }}>
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', fontSize: '13px' }}>
-                <span style={{ color: C.text2 }}>Выручка топливо:</span>
-                <span style={{ fontWeight: 600 }}>{fkFull(totalFuelRev)} сом</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', fontSize: '13px' }}>
-                <span style={{ color: C.text2 }}>+ Приходы:</span>
-                <span style={{ fontWeight: 600, color: C.green }}>+{fkFull(totalIncomes)} сом</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', fontSize: '14px', fontWeight: 700, borderTop: `1px solid ${C.border}`, marginTop: '4px' }}>
-                <span>Общая выручка:</span>
-                <span>{fkFull(totalRevenue)} сом</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', fontSize: '13px' }}>
-                <span style={{ color: C.text2 }}>− Расходы:</span>
-                <span style={{ fontWeight: 600, color: C.red }}>−{fkFull(totalExpenses)} сом</span>
-              </div>
-              {totalShortages > 0 && (
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', fontSize: '13px' }}>
-                  <span style={{ color: C.red }}>⚠️ В т.ч. недостачи:</span>
-                  <span style={{ fontWeight: 600, color: C.red }}>−{fkFull(totalShortages)} сом</span>
-                </div>
-              )}
-              <div style={{ background: cashFlow >= 0 ? C.green + '15' : C.red + '15', border: `1px solid ${cashFlow >= 0 ? C.green : C.red}40`, borderRadius: '8px', padding: '10px 12px', marginTop: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '13px', fontWeight: 700 }}>Итог по кассе:</span>
-                <span style={{ fontSize: '16px', fontWeight: 800, color: cashFlow >= 0 ? C.green : C.red }}>
-                  {cashFlow >= 0 ? '+' : ''}{fkFull(cashFlow)} сом
-                </span>
-              </div>
+        {/* KPI плитки */}
+        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2,1fr)' : 'repeat(4,1fr)', gap: '12px' }}>
+          {[
+            { label: 'Выручка', value: fkFull(totalFuelRev), unit: 'сом', accent: '#60a5fa' },
+            { label: 'Приходы', value: fkFull(totalIncomes),  unit: 'сом', accent: '#34d399' },
+            { label: 'Расходы', value: fkFull(totalExpenses), unit: 'сом', accent: '#f87171' },
+            { label: 'К оплате', value: fkFull(toSubmit),    unit: 'сом', accent: '#a78bfa' },
+          ].map(({ label, value, unit, accent }) => (
+            <div key={label} style={{ background: 'rgba(255,255,255,.07)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,.1)', borderRadius: '12px', padding: '14px 16px' }}>
+              <div style={{ fontSize: '10px', letterSpacing: '.8px', textTransform: 'uppercase', color: 'rgba(255,255,255,.45)', marginBottom: '8px' }}>{label}</div>
+              <div style={{ fontSize: isMobile ? '18px' : '22px', fontWeight: 800, color: accent, letterSpacing: '-.5px', lineHeight: 1 }}>{value}</div>
+              <div style={{ fontSize: '10px', color: 'rgba(255,255,255,.35)', marginTop: '4px' }}>{unit}</div>
             </div>
-            <div style={{ background: netSalary >= 0 ? C.purple + '12' : C.red + '12', border: `1px solid ${netSalary >= 0 ? C.purple : C.red}30`, borderRadius: '10px', padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center' }}>
-              <div style={{ fontSize: '11px', color: C.muted, textTransform: 'uppercase', letterSpacing: '.5px', marginBottom: '6px' }}>Ваша зарплата за смену</div>
-              <div style={{ fontSize: isMobile ? '32px' : '40px', fontWeight: 800, color: netSalary >= 0 ? C.purple : C.red, letterSpacing: '-1px' }}>
-                {fkFull(netSalary)}
-              </div>
-              <div style={{ fontSize: '12px', color: C.muted, marginTop: '4px' }}>сом</div>
-              <div style={{ fontSize: '11px', color: C.muted, marginTop: '10px', lineHeight: 1.5 }}>
-                {totalLiters.toFixed(1)} л × {salaryRate} = <strong>{fkFull(grossSalary)}</strong>
-                {totalShortages > 0 && <><br />− недостача <strong style={{ color: C.red }}>{fkFull(totalShortages)}</strong></>}
-              </div>
-            </div>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ padding: isMobile ? '16px' : '24px 28px' }}>
+
+        {/* ── Продажи топлива ── */}
+        <div style={{ background: '#fff', borderRadius: '14px', boxShadow: '0 1px 4px rgba(0,0,0,.06)', border: `1px solid ${C.border}`, overflow: 'hidden', marginBottom: '16px' }}>
+          <div style={{ padding: '16px 20px', borderBottom: `1px solid ${C.divider}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ fontSize: '13px', fontWeight: 700, color: C.text }}>Продажи топлива</div>
+            <div style={{ fontSize: '12px', color: C.muted }}>{totalChecks} чек · {totalLiters.toFixed(1)} л</div>
           </div>
-        </Card>
+          {Object.keys(fuelStats).length === 0 ? (
+            <div style={{ padding: '32px', textAlign: 'center', color: C.muted, fontSize: '13px' }}>Нет данных о продажах</div>
+          ) : (
+            <div className="tbl-wrap"><table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <tbody>
+                {Object.entries(fuelStats).map(([fuel, t]) => (
+                  <tr key={fuel} style={{ borderBottom: `1px solid ${C.divider}` }}>
+                    <td style={{ padding: '13px 20px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: FC(fuel) + '18', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: FC(fuel) }} />
+                        </div>
+                        <span style={{ fontSize: '14px', fontWeight: 700, color: FC(fuel) }}>{fuel}</span>
+                      </div>
+                    </td>
+                    <td style={{ padding: '13px 20px', color: C.text2, fontSize: '13px' }}>{t.vol.toFixed(2)} л</td>
+                    <td style={{ padding: '13px 20px', color: C.muted, fontSize: '12px' }}>{t.avgPrice.toFixed(2)} сом/л</td>
+                    <td style={{ padding: '13px 20px', textAlign: 'right', fontSize: '15px', fontWeight: 800, color: C.text }}>{fk(t.rev)}</td>
+                  </tr>
+                ))}
+                <tr style={{ background: '#fafbfc', borderTop: `2px solid ${C.border}` }}>
+                  <td colSpan={3} style={{ padding: '14px 20px', fontSize: '13px', fontWeight: 700, color: C.text }}>Итого топливо</td>
+                  <td style={{ padding: '14px 20px', textAlign: 'right', fontSize: '18px', fontWeight: 800, color: C.green }}>{fk(totalFuelRev)}</td>
+                </tr>
+              </tbody>
+            </table></div>
+          )}
+        </div>
+
+        {/* ── Движение по кассе ── */}
+        <div style={{ background: '#fff', borderRadius: '14px', boxShadow: '0 1px 4px rgba(0,0,0,.06)', border: `1px solid ${C.border}`, overflow: 'hidden', marginBottom: '16px' }}>
+          <div style={{ padding: '16px 20px', borderBottom: `1px solid ${C.divider}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div>
+              <div style={{ fontSize: '13px', fontWeight: 700, color: C.text }}>Движение по кассе</div>
+              <div style={{ fontSize: '11px', color: C.muted, marginTop: '2px' }}>
+                <span style={{ color: C.green, fontWeight: 600 }}>+{fkFull(totalIncomes)}</span>
+                <span style={{ margin: '0 6px', color: C.faint }}>|</span>
+                <span style={{ color: C.red, fontWeight: 600 }}>−{fkFull(totalExpenses)}</span>
+              </div>
+            </div>
+            {canEdit && (
+              <button onClick={openEntry} style={{ background: C.primary, border: 'none', borderRadius: '8px', padding: '8px 16px', color: '#fff', fontSize: '12px', fontWeight: 700, cursor: 'pointer', letterSpacing: '.3px' }}>
+                + Запись
+              </button>
+            )}
+          </div>
+          {shiftCashflow.length === 0 ? (
+            <div style={{ padding: '40px', textAlign: 'center', color: C.muted, fontSize: '13px' }}>
+              <div style={{ fontSize: '32px', marginBottom: '10px', opacity: .3 }}>💳</div>
+              Нет записей — нажмите «+ Запись»
+            </div>
+          ) : shiftCashflow.map((e, i) => {
+            const isInc = e.type === 'income'
+            return (
+              <div key={e.id} style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '13px 20px', borderBottom: i < shiftCashflow.length - 1 ? `1px solid ${C.divider}` : 'none' }}>
+                <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: (isInc ? C.green : C.red) + '15', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '15px', flexShrink: 0 }}>
+                  {isInc ? '↑' : '↓'}
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: '13px', fontWeight: 600, color: C.text }}>{e.category}</div>
+                  {(e.counterparty || e.note) && (
+                    <div style={{ fontSize: '11px', color: C.muted, marginTop: '2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {[e.counterparty, e.note].filter(Boolean).join(' · ')}
+                    </div>
+                  )}
+                </div>
+                <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                  <div style={{ fontSize: '15px', fontWeight: 800, color: isInc ? C.green : C.red }}>
+                    {isInc ? '+' : '−'}{fkFull(e.amount)}
+                  </div>
+                  <div style={{ fontSize: '10px', color: C.muted }}>{e.time}</div>
+                </div>
+                {canEdit && (
+                  <button onClick={() => deleteCashflow(e.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.faint, padding: '6px', flexShrink: 0, fontSize: '16px' }}>×</button>
+                )}
+              </div>
+            )
+          })}
+        </div>
+
+        {/* ── Итог к оплате ── */}
+        <div style={{ background: '#fff', borderRadius: '14px', boxShadow: '0 1px 4px rgba(0,0,0,.06)', border: `1px solid ${C.border}`, overflow: 'hidden', marginBottom: '20px' }}>
+          <div style={{ padding: '16px 20px', borderBottom: `1px solid ${C.divider}` }}>
+            <div style={{ fontSize: '13px', fontWeight: 700, color: C.text }}>Итог к оплате</div>
+          </div>
+          <div style={{ padding: '8px 20px' }}>
+            {[
+              { label: 'Выручка от продаж', value: totalFuelRev, color: C.text,  sign: '' },
+              { label: 'Доп. приходы',       value: totalIncomes,  color: C.green, sign: '+' },
+              { label: 'Расходы',             value: totalExpenses, color: C.red,   sign: '−' },
+            ].map(({ label, value, color, sign }) => (
+              <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '11px 0', borderBottom: `1px solid ${C.divider}` }}>
+                <span style={{ fontSize: '13px', color: C.text2 }}>{label}</span>
+                <span style={{ fontSize: '14px', fontWeight: 700, color }}>{sign}{fkFull(value)} сом</span>
+              </div>
+            ))}
+          </div>
+          {/* Итоговая строка */}
+          <div style={{ margin: '0 20px', background: `linear-gradient(135deg, ${C.primary}12, ${C.primary}06)`, border: `1px solid ${C.primary}25`, borderRadius: '10px', padding: '16px 20px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: '15px', fontWeight: 700, color: C.text }}>К ОПЛАТЕ</span>
+            <span style={{ fontSize: '24px', fontWeight: 900, color: C.primary, letterSpacing: '-1px' }}>{fkFull(toSubmit)} сом</span>
+          </div>
+          {/* Зарплата */}
+          <div style={{ margin: '0 20px 20px', background: `linear-gradient(135deg, ${C.purple}12, ${C.purple}06)`, border: `1px solid ${C.purple}25`, borderRadius: '10px', padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div>
+              <div style={{ fontSize: '11px', color: C.muted, textTransform: 'uppercase', letterSpacing: '.5px', marginBottom: '4px' }}>Зарплата</div>
+              <div style={{ fontSize: '11px', color: C.muted }}>{totalLiters.toFixed(1)} л × {salaryRate} сом/л</div>
+            </div>
+            <span style={{ fontSize: '24px', fontWeight: 900, color: C.purple, letterSpacing: '-1px' }}>{fkFull(grossSalary)} сом</span>
+          </div>
+        </div>
 
         {canEdit && !isMobile && (
-          <div style={{ marginTop: '20px', textAlign: 'center' }}>
-            <button onClick={openConfirm} style={{
-              background: C.primary, border: 'none', borderRadius: '10px',
-              padding: '16px 40px', color: '#fff', fontSize: '15px', fontWeight: 700,
-              cursor: 'pointer', boxShadow: '0 4px 12px rgba(92,106,196,.3)',
-            }}>✓ Проверить и сдать отчёт</button>
+          <div style={{ textAlign: 'center', paddingBottom: '8px' }}>
+            <button onClick={() => setModal('confirm')} style={{
+              background: `linear-gradient(135deg, ${C.primary}, ${C.primaryDark})`,
+              border: 'none', borderRadius: '12px', padding: '16px 48px',
+              color: '#fff', fontSize: '15px', fontWeight: 700, cursor: 'pointer',
+              boxShadow: `0 6px 20px ${C.primary}50`, letterSpacing: '.3px',
+            }}>Проверить и сдать отчёт →</button>
             <div style={{ fontSize: '11px', color: C.muted, marginTop: '8px' }}>После сдачи изменить отчёт нельзя</div>
           </div>
         )}
       </div>
 
+      {/* Кнопка на мобиле */}
       {canEdit && isMobile && (
-        <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: '#fff', borderTop: `1px solid ${C.border}`, padding: '10px', zIndex: 50 }}>
-          <button onClick={openConfirm} style={{
-            width: '100%', background: C.primary, border: 'none', borderRadius: '8px',
-            padding: '14px', color: '#fff', fontSize: '14px', fontWeight: 700, cursor: 'pointer',
-          }}>✓ Проверить и сдать отчёт</button>
+        <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, padding: '12px 16px', background: '#fff', borderTop: `1px solid ${C.border}`, boxShadow: '0 -4px 16px rgba(0,0,0,.08)', zIndex: 50 }}>
+          <button onClick={() => setModal('confirm')} style={{
+            width: '100%', background: `linear-gradient(135deg, ${C.primary}, ${C.primaryDark})`,
+            border: 'none', borderRadius: '10px', padding: '15px',
+            color: '#fff', fontSize: '14px', fontWeight: 700, cursor: 'pointer',
+          }}>Проверить и сдать отчёт →</button>
         </div>
       )}
 
-      {modal === 'expense' && (
-        <Modal title="💸 Расход из кассы" onClose={() => setModal(null)}>
+      {/* Модалка: + Запись */}
+      {modal === 'entry' && (
+        <Modal title="Новая запись" onClose={() => setModal(null)}>
+          <div style={{ display: 'flex', gap: '8px', marginBottom: '18px' }}>
+            {[{ v: 'expense', label: '↓ Расход', color: C.red }, { v: 'income', label: '↑ Приход', color: C.green }].map(({ v, label, color }) => (
+              <button key={v} onClick={() => {
+                const cats = v === 'expense' ? EXP_CATS : INC_CATS
+                setF(p => ({ ...p, type: v, category: cats[0]?.name || '' }))
+              }} style={{
+                flex: 1, padding: '11px', borderRadius: '9px', cursor: 'pointer', fontWeight: 700, fontSize: '13px',
+                background: f.type === v ? color : '#fff',
+                border: `2px solid ${f.type === v ? color : C.faint}`,
+                color: f.type === v ? '#fff' : C.muted, transition: 'all .15s',
+              }}>{label}</button>
+            ))}
+          </div>
+          <Field label="Статья" required>
+            <Select value={f.category} onChange={v => setField('category', v)}
+              options={(f.type === 'expense' ? EXP_CATS : INC_CATS).map(c => ({ value: c.name, label: c.name }))} />
+          </Field>
           <Field label="Сумма" required>
             <Input value={f.amount} onChange={v => setField('amount', v)} type="number" placeholder="0" suffix="сом" large />
           </Field>
-          <Field label="Категория">
-            <Select value={f.category} onChange={v => setField('category', v)}
-              options={['👷 Аванс кассиру','🏦 Передано владельцу','⚠️ Недостача','🧹 Уборка','🔧 Ремонт','🚗 Транспорт','🍕 Питание','📦 Материалы','🧾 Налоги','📋 Другое']} />
-          </Field>
-          <Field label="Кому / за что">
-            <Input value={f.counterparty} onChange={v => setField('counterparty', v)} placeholder="Иванов А., поставщик..." />
+          <Field label="Кому / от кого">
+            <Input value={f.counterparty} onChange={v => setField('counterparty', v)} placeholder="Имя, компания..." />
           </Field>
           <Field label="Заметка">
             <Input value={f.note} onChange={v => setField('note', v)} placeholder="Подробности..." />
           </Field>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '8px' }}>
+          <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '8px' }}>
             <Btn outlined onClick={() => setModal(null)}>Отмена</Btn>
-            <Btn color={C.red} onClick={() => saveCashflow('expense')}>Записать расход</Btn>
+            <Btn color={f.type === 'income' ? C.green : C.red} onClick={saveEntry}>Записать</Btn>
           </div>
         </Modal>
       )}
 
-      {modal === 'income' && (
-        <Modal title="💵 Приход в кассу" onClose={() => setModal(null)}>
-          <Field label="Сумма" required>
-            <Input value={f.amount} onChange={v => setField('amount', v)} type="number" placeholder="0" suffix="сом" large />
-          </Field>
-          <Field label="Категория">
-            <Select value={f.category} onChange={v => setField('category', v)}
-              options={['🛒 Выручка магазин','💳 Карта','🏦 Безнал','🎫 Талоны','📥 Прочий приход']} />
-          </Field>
-          <Field label="От кого">
-            <Input value={f.counterparty} onChange={v => setField('counterparty', v)} placeholder="Источник прихода..." />
-          </Field>
-          <Field label="Заметка">
-            <Input value={f.note} onChange={v => setField('note', v)} placeholder="Подробности..." />
-          </Field>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '8px' }}>
-            <Btn outlined onClick={() => setModal(null)}>Отмена</Btn>
-            <Btn color={C.green} onClick={() => saveCashflow('income')}>Записать приход</Btn>
-          </div>
-        </Modal>
-      )}
-
+      {/* Модалка: подтверждение */}
       {modal === 'confirm' && (
-        <Modal title="⚠️ Проверьте перед сдачей" onClose={() => setModal(null)} size="lg">
-          <div style={{ background: C.amber + '12', border: `1px solid ${C.amber}40`, borderRadius: '8px', padding: '14px', marginBottom: '14px' }}>
-            <div style={{ fontSize: '13px', fontWeight: 700, color: C.amber, marginBottom: '4px' }}>⚠️ Внимание!</div>
-            <div style={{ fontSize: '12px', color: C.text2, lineHeight: 1.5 }}>
-              После сдачи отчёт <strong>нельзя будет изменить</strong>. Изменения сможет внести только владелец.
+        <Modal title="Проверьте перед сдачей" onClose={() => setModal(null)}>
+          <div style={{ background: '#fefce8', border: '1px solid #fde68a', borderRadius: '8px', padding: '12px 14px', marginBottom: '16px', fontSize: '12px', color: '#92400e', lineHeight: 1.5 }}>
+            ⚠️ После сдачи изменить отчёт сможет только <strong>владелец</strong>
+          </div>
+          <div style={{ background: C.input, borderRadius: '10px', padding: '16px', marginBottom: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', fontSize: '12px', color: C.muted }}>
+              <span>Смена</span><strong style={{ color: C.text }}>#{currentShift.ShiftKey} · {currentShift.DatetimeShiftBegin?.slice(0,10)}</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', fontSize: '12px', color: C.muted }}>
+              <span>Кассир</span><strong style={{ color: C.text }}>{currentShift.OperatorName || user?.name || '—'}</strong>
+            </div>
+            <div style={{ height: '1px', background: C.divider, margin: '10px 0' }} />
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', fontSize: '13px' }}>
+              <span style={{ color: C.muted }}>Выручка топливо</span><span style={{ fontWeight: 600 }}>{fkFull(totalFuelRev)} сом</span>
+            </div>
+            {totalIncomes  > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', fontSize: '13px' }}><span style={{ color: C.muted }}>Доп. приходы</span><span style={{ color: C.green, fontWeight: 600 }}>+{fkFull(totalIncomes)}</span></div>}
+            {totalExpenses > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', fontSize: '13px' }}><span style={{ color: C.muted }}>Расходы</span><span style={{ color: C.red, fontWeight: 600 }}>−{fkFull(totalExpenses)}</span></div>}
+            <div style={{ height: '2px', background: C.text, margin: '10px 0' }} />
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: '14px', fontWeight: 700 }}>К оплате</span>
+              <span style={{ fontSize: '22px', fontWeight: 900, color: C.primary }}>{fkFull(toSubmit)} сом</span>
+            </div>
+            <div style={{ height: '1px', background: C.divider, margin: '10px 0' }} />
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div><div style={{ fontSize: '11px', color: C.muted }}>Зарплата</div><div style={{ fontSize: '11px', color: C.muted }}>{totalLiters.toFixed(1)} л × {salaryRate}</div></div>
+              <span style={{ fontSize: '22px', fontWeight: 900, color: C.purple }}>{fkFull(grossSalary)} сом</span>
             </div>
           </div>
-
-          <div style={{ background: C.input, borderRadius: '8px', padding: '14px', marginBottom: '14px', fontSize: '13px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}><span>Смена:</span><strong>#{currentShift.ShiftKey} от {currentShift.DatetimeShiftBegin?.slice(0,10)}</strong></div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}><span>Кассир:</span><strong>{currentShift.OperatorName || '—'}</strong></div>
-            <div style={{ borderTop: `1px dashed ${C.faint}`, margin: '8px 0' }} />
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}><span>Литров продано:</span><span>{totalLiters.toFixed(2)} л</span></div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}><span>Выручка топливо:</span><span>{fkFull(totalFuelRev)} сом</span></div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}><span>Приходы:</span><span style={{ color: C.green }}>+{fkFull(totalIncomes)} ({incomes.length})</span></div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}><span>Расходы:</span><span style={{ color: C.red }}>−{fkFull(totalExpenses)} ({expenses.length})</span></div>
-            {totalShortages > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}><span style={{ color: C.red }}>В т.ч. недостача:</span><span style={{ color: C.red, fontWeight: 700 }}>−{fkFull(totalShortages)}</span></div>}
-            <div style={{ borderTop: `1px dashed ${C.faint}`, margin: '8px 0' }} />
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', fontWeight: 700 }}><span>Итог по кассе:</span><span style={{ color: cashFlow >= 0 ? C.green : C.red }}>{cashFlow >= 0 ? '+' : ''}{fkFull(cashFlow)} сом</span></div>
-            <div style={{ borderTop: `2px solid ${C.text}`, margin: '10px 0' }} />
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', fontSize: '15px', fontWeight: 800 }}>
-              <span>ЗАРПЛАТА:</span><span style={{ color: netSalary >= 0 ? C.purple : C.red }}>{fkFull(netSalary)} сом</span>
-            </div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '8px' }}>
-            <Btn outlined onClick={() => setModal(null)}>← Назад, проверю</Btn>
-            <Btn color={C.green} onClick={submitReport}>✓ Всё верно, сдать!</Btn>
+          <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '8px' }}>
+            <Btn outlined onClick={() => setModal(null)}>← Назад</Btn>
+            <Btn color={C.green} onClick={submitReport}>✓ Сдать отчёт</Btn>
           </div>
         </Modal>
       )}
@@ -5618,7 +5719,7 @@ function PageCalibrations() {
         <div style={{ height: '14px' }} />
 
         {/* KPI */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px', marginBottom: '20px' }}>
+        <div className="g4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '12px', marginBottom: '20px' }}>
           <Stat label="Всего поверок" value={stats.cnt} unit="за период" color={C.primary} icon="🔧" />
           <Stat label="Общий объём" value={stats.total.toFixed(1)+' л'} unit="прогнано через ТРК" color={C.amber} icon="⛽" />
           <Stat label="АИ-92" value={(stats.byFuel['АИ-92']?.vol || 0).toFixed(1)+' л'} unit={`${stats.byFuel['АИ-92']?.cnt || 0} раз`} color={C.primary} icon="🔵" />
@@ -5649,7 +5750,7 @@ function PageCalibrations() {
 
         {/* Таблица */}
         <Card p="0">
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+          <div className="tbl-wrap"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
             <thead>
               <tr style={{ background: '#fafbfc' }}>
                 {['Дата','Время','Смена','Топливо','Литров','ТРК','Кто проводил','Заметка',''].map(h => (
@@ -5681,14 +5782,14 @@ function PageCalibrations() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </Card>
       </div>
 
       {/* Модалка добавления */}
       {modal && (
         <Modal title="🔧 Новая поверка ТРК" onClose={() => setModal(false)}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+          <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
             <Field label="Дата" required>
               <Input value={f.date} onChange={v => setField('date', v)} type="date" />
             </Field>
@@ -5705,7 +5806,7 @@ function PageCalibrations() {
               }))]} />
           </Field>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '14px' }}>
+          <div className="g3" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '14px' }}>
             <Field label="Топливо" required>
               <Select value={f.fuel} onChange={v => setField('fuel', v)} options={[
                 { value: 'АИ-92', label: '🔵 АИ-92' },
@@ -5725,7 +5826,7 @@ function PageCalibrations() {
             <Input value={f.note} onChange={v => setField('note', v)} placeholder="Например: плановая поверка..." />
           </Field>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '8px' }}>
+          <div className="g2" style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '8px' }}>
             <Btn outlined onClick={() => setModal(false)}>Отмена</Btn>
             <Btn onClick={save}>Записать поверку</Btn>
           </div>
