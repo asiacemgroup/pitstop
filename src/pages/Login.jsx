@@ -2,408 +2,264 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
+const C = {
+  bg: '#f5f6fa', card: '#ffffff', border: '#e8eaed', input: '#fafbfc',
+  text: '#1a1d2e', text2: '#4b5563', muted: '#9ca3af', faint: '#d1d5db',
+  primary: '#5c6ac4', primaryDark: '#4754a8',
+  green: '#10b981', red: '#ef4444', amber: '#f59e0b', purple: '#8b5cf6',
+}
+
 export default function Login() {
-  const [screen, setScreen] = useState('login')
-  const [showPass, setShowPass] = useState(false)
-  const [loading, setLoading] = useState(false)
+  const { login, register } = useAuth()
+  const navigate = useNavigate()
+  const [mode, setMode] = useState('login') // login | register | pending | success
+
+  // Login form
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+
+  // Register form
+  const [regName, setRegName] = useState('')
+  const [regEmail, setRegEmail] = useState('')
+  const [regPhone, setRegPhone] = useState('')
+  const [regRole, setRegRole] = useState('cashier')
+  const [regPassword, setRegPassword] = useState('')
+  const [regPassword2, setRegPassword2] = useState('')
+  const [agreed, setAgreed] = useState(false)
+
   const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
+  const [pendingMsg, setPendingMsg] = useState('')
+  const [successMsg, setSuccessMsg] = useState('')
+  const [loading, setLoading] = useState(false)
 
-  const [lEmail, setLEmail] = useState('')
-  const [lPass,  setLPass]  = useState('')
-
-  const [rName,    setRName]    = useState('')
-  const [rEmail,   setREmail]   = useState('')
-  const [rPhone,   setRPhone]   = useState('')
-  const [rPass,    setRPass]    = useState('')
-  const [rPass2,   setRPass2]   = useState('')
-  const [rCompany, setRCompany] = useState('')
-  const [rRole,    setRRole]    = useState('owner')
-
-  const [fEmail, setFEmail] = useState('')
-  const [fSent,  setFSent]  = useState(false)
-
-  const { login } = useAuth()
-  const navigate  = useNavigate()
-
-  const DEMO = {
-    owner:   'owner@pitstop.kg',
-    admin:   'admin@pitstop.kg',
-    cashier: 'cashier@pitstop.kg',
+  async function handleLogin(e) {
+    e?.preventDefault()
+    setError(''); setLoading(true)
+    const res = await login(email, password)
+    setLoading(false)
+    if (res.ok) {
+      navigate('/dashboard')
+    } else if (res.error === 'pending') {
+      setPendingMsg(res.message)
+      setMode('pending')
+    } else if (res.error === 'blocked') {
+      setError(res.message)
+    } else {
+      setError(res.error || 'Ошибка входа')
+    }
   }
 
-  function handleLogin(e) {
-    e.preventDefault()
-    setLoading(true)
+  async function handleRegister(e) {
+    e?.preventDefault()
     setError('')
-    setTimeout(() => {
-      const r = login(lEmail, lPass)
-      if (r.success) {
-        navigate(r.user.role === 'cashier' ? '/cashier' : '/dashboard')
-      } else {
-        setError('Неверный email или пароль')
-      }
-      setLoading(false)
-    }, 500)
-  }
+    if (!regName || !regEmail || !regPassword) { setError('Заполните все обязательные поля'); return }
+    if (regPassword.length < 6) { setError('Пароль должен быть минимум 6 символов'); return }
+    if (regPassword !== regPassword2) { setError('Пароли не совпадают'); return }
+    if (!agreed) { setError('Согласитесь с условиями'); return }
 
-  function handleRegister(e) {
-    e.preventDefault()
-    setError('')
-    if (!rName || !rEmail || !rPass) { setError('Заполните все обязательные поля'); return }
-    if (rPass !== rPass2) { setError('Пароли не совпадают'); return }
-    if (rPass.length < 6) { setError('Пароль минимум 6 символов'); return }
     setLoading(true)
-    setTimeout(() => {
-      setLoading(false)
-      setSuccess('Аккаунт создан! Теперь войдите в систему.')
-      setTimeout(() => { setScreen('login'); setSuccess(''); setError('') }, 2000)
-    }, 800)
+    const res = await register({
+      email: regEmail, password: regPassword,
+      name: regName, phone: regPhone, role: regRole,
+    })
+    setLoading(false)
+
+    if (res.ok) {
+      setSuccessMsg(res.message)
+      setMode('success')
+    } else {
+      setError(res.error)
+    }
   }
 
-  function handleForgot(e) {
-    e.preventDefault()
-    setFSent(true)
+  function quickLogin(role) {
+    setEmail(`${role}@pitstop.kg`)
+    setPassword('123456')
   }
 
-  const S = {
-    wrap: {
-      minHeight: '100vh',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      background: '#f7f8fa',
-      fontFamily: "-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif",
-      padding: '20px',
-    },
-    card: {
-      background: '#ffffff',
-      border: '1px solid #eaecf0',
-      borderRadius: '16px',
-      padding: '40px',
-      width: '100%',
-      maxWidth: '420px',
-      boxShadow: '0 4px 24px rgba(0,0,0,.06)',
-    },
-    inp: {
-      width: '100%',
-      background: '#f9fafb',
-      border: '1.5px solid #e5e7eb',
-      borderRadius: '8px',
-      padding: '10px 14px',
-      fontSize: '13px',
-      color: '#111827',
-      outline: 'none',
-      fontFamily: 'inherit',
-      transition: 'border-color .15s',
-    },
-    lbl: {
-      fontSize: '12px',
-      color: '#374151',
-      fontWeight: 500,
-      display: 'block',
-      marginBottom: '6px',
-    },
-    btn: {
-      width: '100%',
-      background: '#5c6ac4',
-      border: 'none',
-      borderRadius: '8px',
-      padding: '12px',
-      color: '#fff',
-      fontSize: '14px',
-      fontWeight: 600,
-      cursor: 'pointer',
-      letterSpacing: '0.2px',
-    },
-    btnOutline: {
-      width: '100%',
-      background: 'transparent',
-      border: '1.5px solid #e5e7eb',
-      borderRadius: '8px',
-      padding: '11px',
-      color: '#374151',
-      fontSize: '13px',
-      fontWeight: 500,
-      cursor: 'pointer',
-    },
-    err: {
-      background: '#fef2f2',
-      border: '1px solid #fecaca',
-      borderRadius: '7px',
-      padding: '10px 12px',
-      fontSize: '12px',
-      color: '#dc2626',
-      marginBottom: '14px',
-    },
-    ok: {
-      background: '#f0fdf4',
-      border: '1px solid #bbf7d0',
-      borderRadius: '7px',
-      padding: '10px 12px',
-      fontSize: '12px',
-      color: '#16a34a',
-      marginBottom: '14px',
-    },
-  }
+  return (
+    <div style={{ minHeight: '100vh', background: C.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+      <div style={{ width: '100%', maxWidth: '420px', background: C.card, borderRadius: '16px', boxShadow: '0 8px 24px rgba(0,0,0,.08)', overflow: 'hidden' }}>
+        {/* Header */}
+        <div style={{ padding: '32px 32px 0', textAlign: 'center' }}>
+          <img src="/logo.png" alt="PIT STOP" style={{ height: '54px', marginBottom: '14px' }}
+            onError={(e) => { e.target.style.display = 'none' }} />
+          <div style={{ fontSize: '20px', fontWeight: 800, color: C.text, letterSpacing: '-.5px', marginBottom: '4px' }}>PIT STOP</div>
+          <div style={{ fontSize: '12px', color: C.muted, marginBottom: '24px' }}>Управленческий учёт АЗС</div>
+        </div>
 
-  function fi(val, set, type = 'text', ph = '') {
-    return (
-      <input
-        type={type} value={val}
-        onChange={e => set(e.target.value)}
-        placeholder={ph}
-        style={S.inp}
-        onFocus={e => e.target.style.borderColor = '#5c6ac4'}
-        onBlur={e => e.target.style.borderColor = '#e5e7eb'}
-      />
-    )
-  }
+        <div style={{ padding: '0 32px 32px' }}>
 
-  function f(label, req, children) {
-    return (
-      <div style={{ marginBottom: '14px' }}>
-        <label style={S.lbl}>{label}{req && <span style={{ color: '#ef4444' }}> *</span>}</label>
-        {children}
-      </div>
-    )
-  }
-
-  const Logo = () => (
-  <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-    <img
-      src="/logo.png"
-      alt="PIT STOP"
-      style={{ height: '150px', objectFit: 'contain', marginBottom: '8px' }}
-    />
-    <div style={{ fontSize: '11px', color: '#9ca3af', letterSpacing: '1px', textTransform: 'uppercase' }}>
-      г.Ош, Навои 52А
-    </div>
-  </div>
-)
-
-  // ── LOGIN ──────────────────────────────────────
-  if (screen === 'login') return (
-    <div style={S.wrap}>
-      <div style={S.card}>
-        <Logo />
-
-        <form onSubmit={handleLogin}>
-          {f('Email', true, fi(lEmail, setLEmail, 'email', 'your@email.com'))}
-
-          {f('Пароль', true,
-            <div style={{ position: 'relative' }}>
-              <input
-                type={showPass ? 'text' : 'password'}
-                value={lPass} onChange={e => setLPass(e.target.value)}
-                placeholder="••••••••"
-                style={{ ...S.inp, paddingRight: '42px' }}
-                onFocus={e => e.target.style.borderColor = '#5c6ac4'}
-                onBlur={e => e.target.style.borderColor = '#e5e7eb'}
-              />
-              <button type="button" onClick={() => setShowPass(!showPass)}
-                style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af', fontSize: '14px' }}>
-                {showPass ? '🙈' : '👁'}
-              </button>
-            </div>
+          {/* ─── PENDING ─── */}
+          {mode === 'pending' && (
+            <>
+              <div style={{ background: C.amber + '15', border: `1px solid ${C.amber}40`, borderRadius: '10px', padding: '20px', marginBottom: '16px', textAlign: 'center' }}>
+                <div style={{ fontSize: '40px', marginBottom: '10px' }}>⏳</div>
+                <div style={{ fontSize: '15px', fontWeight: 700, color: C.amber, marginBottom: '8px' }}>Ожидает одобрения</div>
+                <div style={{ fontSize: '13px', color: C.text2, lineHeight: 1.5 }}>{pendingMsg}</div>
+              </div>
+              <button onClick={() => { setMode('login'); setEmail(''); setPassword('') }} style={{
+                width: '100%', background: C.primary, border: 'none', borderRadius: '8px',
+                padding: '12px', color: '#fff', fontSize: '14px', fontWeight: 600, cursor: 'pointer',
+              }}>← Вернуться</button>
+            </>
           )}
 
-          <div style={{ textAlign: 'right', marginTop: '-6px', marginBottom: '20px' }}>
-            <button type="button" onClick={() => { setScreen('forgot'); setError('') }}
-              style={{ background: 'none', border: 'none', color: '#5c6ac4', fontSize: '12px', cursor: 'pointer', fontWeight: 500 }}>
-              Забыли пароль?
-            </button>
-          </div>
+          {/* ─── SUCCESS REGISTER ─── */}
+          {mode === 'success' && (
+            <>
+              <div style={{ background: C.green + '15', border: `1px solid ${C.green}40`, borderRadius: '10px', padding: '20px', marginBottom: '16px', textAlign: 'center' }}>
+                <div style={{ fontSize: '40px', marginBottom: '10px' }}>✅</div>
+                <div style={{ fontSize: '15px', fontWeight: 700, color: C.green, marginBottom: '8px' }}>Заявка отправлена</div>
+                <div style={{ fontSize: '13px', color: C.text2, lineHeight: 1.5 }}>{successMsg}</div>
+              </div>
+              <button onClick={() => { setMode('login'); setEmail(regEmail) }} style={{
+                width: '100%', background: C.primary, border: 'none', borderRadius: '8px',
+                padding: '12px', color: '#fff', fontSize: '14px', fontWeight: 600, cursor: 'pointer',
+              }}>← Перейти ко входу</button>
+            </>
+          )}
 
-          {error && <div style={S.err}>⚠️ {error}</div>}
+          {/* ─── LOGIN ─── */}
+          {mode === 'login' && (
+            <form onSubmit={handleLogin}>
+              <div style={{ fontSize: '17px', fontWeight: 700, color: C.text, marginBottom: '18px' }}>Вход в систему</div>
 
-          <button type="submit" disabled={loading} style={{ ...S.btn, background: loading ? '#8b93e8' : '#5c6ac4', cursor: loading ? 'not-allowed' : 'pointer', marginBottom: '12px' }}>
-            {loading ? 'Входим...' : 'Войти'}
-          </button>
-        </form>
+              {error && (
+                <div style={{ background: C.red + '12', border: `1px solid ${C.red}30`, borderRadius: '7px', padding: '10px 12px', fontSize: '12px', color: C.red, marginBottom: '14px' }}>
+                  ⚠️ {error}
+                </div>
+              )}
 
-        {/* Divider */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: '16px 0' }}>
-          <div style={{ flex: 1, height: '1px', background: '#f0f0f0' }} />
-          <span style={{ fontSize: '11px', color: '#d1d5db' }}>или</span>
-          <div style={{ flex: 1, height: '1px', background: '#f0f0f0' }} />
-        </div>
+              <Field label="Email">
+                <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="email@pitstop.kg" autoFocus
+                  style={inp} />
+              </Field>
 
-        {/* Demo quick login */}
-        <div style={{ background: '#f9fafb', borderRadius: '10px', padding: '14px', marginBottom: '20px' }}>
-          <div style={{ fontSize: '11px', color: '#9ca3af', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 500 }}>
-            Демо доступ
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '8px' }}>
-            {[
-              { role: 'owner',   icon: '', label: 'Владелец' },
-              { role: 'admin',   icon: '', label: 'Администратор' },
-              { role: 'cashier', icon: '', label: 'Оператор' },
-            ].map(d => (
-              <button key={d.role}
-                onClick={() => { setLEmail(DEMO[d.role]); setLPass('123456') }}
-                style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '8px 4px', cursor: 'pointer', textAlign: 'center' }}>
-                <div style={{ fontSize: '16px', marginBottom: '2px' }}>{d.icon}</div>
-                <div style={{ fontSize: '10px', fontWeight: 500, color: '#374151' }}>{d.label}</div>
-              </button>
-            ))}
-          </div>
-          <div style={{ fontSize: '11px', color: '#9ca3af', textAlign: 'center', marginTop: '8px' }}>
-            пароль: <span style={{ color: '#5c6ac4', fontWeight: 600 }}>123456</span>
-          </div>
-        </div>
+              <Field label="Пароль">
+                <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••" style={inp} />
+              </Field>
 
-        {/* Register link */}
-        <div style={{ textAlign: 'center' }}>
-          <span style={{ fontSize: '13px', color: '#6b7280' }}>Нет аккаунта? </span>
-          <button onClick={() => { setScreen('register'); setError('') }}
-            style={{ background: 'none', border: 'none', color: '#5c6ac4', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
-            Зарегистрироваться →
-          </button>
+              <button type="submit" disabled={loading} style={{
+                width: '100%', background: loading ? C.muted : C.primary, border: 'none', borderRadius: '8px',
+                padding: '13px', color: '#fff', fontSize: '14px', fontWeight: 600, cursor: loading ? 'wait' : 'pointer', marginTop: '6px',
+              }}>{loading ? 'Вход...' : 'Войти'}</button>
+
+              <div style={{ textAlign: 'center', marginTop: '16px', fontSize: '12px', color: C.muted }}>
+                Нет аккаунта?{' '}
+                <button type="button" onClick={() => { setMode('register'); setError('') }} style={{ background: 'none', border: 'none', color: C.primary, fontWeight: 600, cursor: 'pointer', padding: 0, fontSize: '12px' }}>
+                  Зарегистрироваться →
+                </button>
+              </div>
+
+              <div style={{ borderTop: `1px solid ${C.border}`, margin: '20px -32px 0', padding: '20px 32px 0' }}>
+                <div style={{ fontSize: '11px', color: C.muted, textTransform: 'uppercase', letterSpacing: '.3px', marginBottom: '10px', fontWeight: 600 }}>Демо-вход</div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '6px' }}>
+                  <DemoBtn role="owner" label="👑 Владелец" onClick={() => quickLogin('owner')} />
+                  <DemoBtn role="admin" label="⚙ Админ" onClick={() => quickLogin('admin')} />
+                  <DemoBtn role="cashier" label="💳 Кассир" onClick={() => quickLogin('cashier')} />
+                </div>
+                <div style={{ fontSize: '10px', color: C.muted, textAlign: 'center', marginTop: '8px' }}>Пароль для всех: 123456</div>
+              </div>
+            </form>
+          )}
+
+          {/* ─── REGISTER ─── */}
+          {mode === 'register' && (
+            <form onSubmit={handleRegister}>
+              <div style={{ fontSize: '17px', fontWeight: 700, color: C.text, marginBottom: '6px' }}>Регистрация</div>
+              <div style={{ fontSize: '12px', color: C.muted, marginBottom: '18px' }}>Заявка будет отправлена владельцу на одобрение</div>
+
+              {error && (
+                <div style={{ background: C.red + '12', border: `1px solid ${C.red}30`, borderRadius: '7px', padding: '10px 12px', fontSize: '12px', color: C.red, marginBottom: '14px' }}>
+                  ⚠️ {error}
+                </div>
+              )}
+
+              <Field label="Имя и фамилия *">
+                <input value={regName} onChange={e => setRegName(e.target.value)} placeholder="Иванов И.И." style={inp} />
+              </Field>
+
+              <Field label="Email *">
+                <input type="email" value={regEmail} onChange={e => setRegEmail(e.target.value)} placeholder="email@pitstop.kg" style={inp} />
+              </Field>
+
+              <Field label="Телефон">
+                <input type="tel" value={regPhone} onChange={e => setRegPhone(e.target.value)} placeholder="+996 ..." style={inp} />
+              </Field>
+
+              <Field label="Должность *">
+                <select value={regRole} onChange={e => setRegRole(e.target.value)}
+                  style={{ ...inp, appearance: 'none', cursor: 'pointer',
+                    backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%239ca3af' stroke-width='1.5' fill='none'/%3E%3C/svg%3E")`,
+                    backgroundRepeat: 'no-repeat', backgroundPosition: 'right 12px center', paddingRight: '32px' }}>
+                  <option value="cashier">💳 Кассир</option>
+                  <option value="admin">⚙ Администратор</option>
+                </select>
+              </Field>
+
+              <Field label="Пароль *">
+                <input type="password" value={regPassword} onChange={e => setRegPassword(e.target.value)} placeholder="Мин. 6 символов" style={inp} />
+              </Field>
+
+              <Field label="Повторите пароль *">
+                <input type="password" value={regPassword2} onChange={e => setRegPassword2(e.target.value)} placeholder="••••••" style={inp} />
+              </Field>
+
+              <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', marginBottom: '14px', cursor: 'pointer', fontSize: '12px', color: C.text2 }}>
+                <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} style={{ marginTop: '2px', accentColor: C.primary }} />
+                <span>Я согласен с условиями использования и обработкой персональных данных</span>
+              </label>
+
+              <button type="submit" disabled={loading} style={{
+                width: '100%', background: loading ? C.muted : C.primary, border: 'none', borderRadius: '8px',
+                padding: '13px', color: '#fff', fontSize: '14px', fontWeight: 600, cursor: loading ? 'wait' : 'pointer',
+              }}>{loading ? 'Отправка...' : 'Отправить заявку'}</button>
+
+              <div style={{ textAlign: 'center', marginTop: '14px' }}>
+                <button type="button" onClick={() => { setMode('login'); setError('') }} style={{ background: 'none', border: 'none', color: C.muted, cursor: 'pointer', padding: 0, fontSize: '12px' }}>
+                  ← Уже есть аккаунт? Войти
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       </div>
     </div>
   )
+}
 
-  // ── REGISTER ──────────────────────────────────
-  if (screen === 'register') return (
-    <div style={S.wrap}>
-      <div style={{ ...S.card, maxWidth: '480px' }}>
-        <Logo />
+const inp = {
+  width: '100%',
+  background: C.input,
+  border: `1px solid ${C.border}`,
+  borderRadius: '7px',
+  padding: '10px 12px',
+  fontSize: '13px',
+  color: C.text,
+  outline: 'none',
+  fontFamily: 'inherit',
+  boxSizing: 'border-box',
+}
 
-        <div style={{ marginBottom: '24px' }}>
-          <div style={{ fontSize: '20px', fontWeight: 700, color: '#111827', letterSpacing: '-0.3px', marginBottom: '4px' }}>
-            Создать аккаунт
-          </div>
-          <div style={{ fontSize: '13px', color: '#6b7280' }}>Заполните данные для регистрации</div>
-        </div>
-
-        <form onSubmit={handleRegister}>
-          {/* Role dropdown */}
-          {f('Ваша роль', true,
-            <select value={rRole} onChange={e => setRRole(e.target.value)}
-              style={{ ...S.inp, cursor: 'pointer', appearance: 'none',
-                backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239ca3af' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")`,
-                backgroundRepeat: 'no-repeat', backgroundPosition: 'right 12px center',
-                paddingRight: '36px',
-              }}
-              onFocus={e => e.target.style.borderColor = '#5c6ac4'}
-              onBlur={e => e.target.style.borderColor = '#e5e7eb'}
-            >
-              <option value="owner"> Владелец</option>
-              <option value="admin"> Администратор</option>
-              <option value="cashier"> Оператор</option>
-            </select>
-          )}
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-            <div style={{ marginBottom: '14px' }}>
-              <label style={S.lbl}>Имя и фамилия <span style={{ color: '#ef4444' }}>*</span></label>
-              {fi(rName, setRName, 'text', 'Иван Иванов')}
-            </div>
-            <div style={{ marginBottom: '14px' }}>
-              <label style={S.lbl}>Телефон</label>
-              {fi(rPhone, setRPhone, 'tel', '+996 700 000 000')}
-            </div>
-          </div>
-
-          {f('Email', true, fi(rEmail, setREmail, 'email', 'your@email.com'))}
-          {f('Название компании / АЗС', false, fi(rCompany, setRCompany, 'text', 'АЗС PIT STOP'))}
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-            <div style={{ marginBottom: '14px' }}>
-              <label style={S.lbl}>Пароль <span style={{ color: '#ef4444' }}>*</span></label>
-              <input type={showPass ? 'text' : 'password'} value={rPass} onChange={e => setRPass(e.target.value)}
-                placeholder="Минимум 6 символов" style={S.inp}
-                onFocus={e => e.target.style.borderColor = '#5c6ac4'}
-                onBlur={e => e.target.style.borderColor = '#e5e7eb'}
-              />
-            </div>
-            <div style={{ marginBottom: '14px' }}>
-              <label style={S.lbl}>Повторите <span style={{ color: '#ef4444' }}>*</span></label>
-              <input type={showPass ? 'text' : 'password'} value={rPass2} onChange={e => setRPass2(e.target.value)}
-                placeholder="Повторите" style={S.inp}
-                onFocus={e => e.target.style.borderColor = '#5c6ac4'}
-                onBlur={e => e.target.style.borderColor = '#e5e7eb'}
-              />
-            </div>
-          </div>
-
-          <div style={{ marginBottom: '5px' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}>
-              <input type="checkbox" style={{ accentColor: '#5c6ac4', marginTop: '1px', flexShrink: 0 }} required />
-              <span style={{ fontSize: '11px', color: '#6b7280' }}>
-                Я принимаю <span style={{ color: '#5c6ac4' }}>условия использования</span>
-              </span>
-            </label>
-          </div>
-
-          <div style={{ marginBottom: '20px' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}>
-              <input type="checkbox" style={{ accentColor: '#5c6ac4', marginTop: '1px', flexShrink: 0 }} />
-              <span style={{ fontSize: '11px', color: '#6b7280' }}>Получать уведомления на email</span>
-            </label>
-          </div>
-
-          {error   && <div style={S.err}>⚠️ {error}</div>}
-          {success && <div style={S.ok}>✅ {success}</div>}
-
-          <button type="submit" disabled={loading}
-            style={{ ...S.btn, background: loading ? '#8b93e8' : '#5c6ac4', cursor: loading ? 'not-allowed' : 'pointer', marginBottom: '12px' }}>
-            {loading ? 'Создаём аккаунт...' : 'Создать аккаунт'}
-          </button>
-        </form>
-
-        <div style={{ textAlign: 'center' }}>
-          <span style={{ fontSize: '13px', color: '#6b7280' }}>Уже есть аккаунт? </span>
-          <button onClick={() => { setScreen('login'); setError('') }}
-            style={{ background: 'none', border: 'none', color: '#5c6ac4', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
-            Войти →
-          </button>
-        </div>
-      </div>
+function Field({ label, children }) {
+  return (
+    <div style={{ marginBottom: '12px' }}>
+      <label style={{ display: 'block', fontSize: '11px', color: C.text2, fontWeight: 500, marginBottom: '5px', letterSpacing: '.2px' }}>{label}</label>
+      {children}
     </div>
   )
+}
 
-  // ── FORGOT ────────────────────────────────────
-  if (screen === 'forgot') return (
-    <div style={S.wrap}>
-      <div style={S.card}>
-        <Logo />
-
-        <button onClick={() => { setScreen('login'); setFSent(false) }}
-          style={{ background: 'none', border: 'none', color: '#6b7280', fontSize: '13px', cursor: 'pointer', marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '5px', padding: 0 }}>
-          ← Вернуться к входу
-        </button>
-
-        <div style={{ marginBottom: '24px' }}>
-          <div style={{ fontSize: '20px', fontWeight: 700, color: '#111827', marginBottom: '4px' }}>Восстановление пароля</div>
-          <div style={{ fontSize: '13px', color: '#6b7280' }}>Введите email — отправим инструкцию</div>
-        </div>
-
-        {fSent ? (
-          <div style={{ textAlign: 'center', padding: '10px 0' }}>
-            <div style={{ fontSize: '40px', marginBottom: '14px' }}>✉️</div>
-            <div style={{ fontSize: '16px', fontWeight: 600, color: '#111827', marginBottom: '6px' }}>Письмо отправлено!</div>
-            <div style={{ fontSize: '13px', color: '#6b7280', marginBottom: '24px' }}>Проверьте {fEmail}</div>
-            <button onClick={() => { setScreen('login'); setFSent(false) }}
-              style={{ ...S.btn, width: 'auto', padding: '10px 24px' }}>
-              Вернуться к входу
-            </button>
-          </div>
-        ) : (
-          <form onSubmit={handleForgot}>
-            {f('Email', true,
-              <input type="email" value={fEmail} onChange={e => setFEmail(e.target.value)}
-                placeholder="your@email.com" required style={S.inp}
-                onFocus={e => e.target.style.borderColor = '#5c6ac4'}
-                onBlur={e => e.target.style.borderColor = '#e5e7eb'}
-              />
-            )}
-            <button type="submit" style={S.btn}>Отправить инструкцию</button>
-          </form>
-        )}
-      </div>
-    </div>
+function DemoBtn({ role, label, onClick }) {
+  return (
+    <button type="button" onClick={onClick} style={{
+      background: '#fff', border: `1px solid ${C.border}`, borderRadius: '7px',
+      padding: '8px 6px', fontSize: '11px', color: C.text2,
+      cursor: 'pointer', transition: 'all .12s',
+    }}
+    onMouseEnter={e => { e.target.style.background = C.input; e.target.style.borderColor = C.primary }}
+    onMouseLeave={e => { e.target.style.background = '#fff'; e.target.style.borderColor = C.border }}
+    >{label}</button>
   )
 }
